@@ -248,16 +248,23 @@ def guardar_solicitud(tipo, nombre, email, telefono=None, mensaje=None, empresa_
             conn.close()
 
 
-def cuerpo_email_solicitud(titulo, campos):
-    """Construye un email HTML escapando los datos introducidos por el usuario."""
+def cuerpo_email_solicitud(titulo, campos, enlace=None):
+    """Construye un email HTML escapando los datos introducidos por el usuario.
+    enlace: tupla opcional (url, texto) que se muestra como botón clicable bajo el título."""
     filas = "".join(
         f"<p><strong>{escape(etiqueta)}:</strong><br>{escape(valor or 'No indicado')}</p>".replace("\n", "<br>")
         for etiqueta, valor in campos
     )
-    return f"<h2>{escape(titulo)}</h2>{filas}"
+    boton = ""
+    if enlace:
+        url, texto = enlace
+        boton = (f'<p><a href="{escape(url)}" style="display:inline-block;padding:10px 18px;background:#198754;'
+                 f'color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold">{escape(texto)}</a></p>'
+                 f'<p style="font-size:12px;color:#666">{escape(url)}</p>')
+    return f"<h2>{escape(titulo)}</h2>{boton}{filas}"
 
 
-def procesar_solicitud(tipo, titulo, nombre, email, telefono=None, mensaje=None, empresa_id=None, destinatario=None, campos_extra=None):
+def procesar_solicitud(tipo, titulo, nombre, email, telefono=None, mensaje=None, empresa_id=None, destinatario=None, campos_extra=None, enlace=None):
     """Guarda la solicitud y la envía por email. Devuelve True si al menos una de las dos cosas funcionó."""
     guardada = guardar_solicitud(tipo, nombre, email, telefono, mensaje, empresa_id)
     destinatario = destinatario or os.environ.get('EMAIL_DESTINO')
@@ -266,7 +273,7 @@ def procesar_solicitud(tipo, titulo, nombre, email, telefono=None, mensaje=None,
         campos.append(("Mensaje", mensaje))
     enviada = False
     if destinatario:
-        enviada = send_email(destinatario, f"[Pyme Market] {titulo}", cuerpo_email_solicitud(titulo, campos))
+        enviada = send_email(destinatario, f"[Pyme Market] {titulo}", cuerpo_email_solicitud(titulo, campos, enlace))
     else:
         print("ERROR Solicitud: EMAIL_DESTINO no está configurado.")
     return guardada or enviada
@@ -764,16 +771,17 @@ def detalle(empresa_id):
             # Pyme Market actúa de intermediario: el interés llega SOLO al administrador
             # (EMAIL_DESTINO), nunca al anunciante. Un único email, con la referencia.
             referencia = f"#{empresa_id}"
-            url_anuncio = url_for('detalle', empresa_id=empresa_id, _external=True)
+            url_anuncio = SITE_URL + url_for('detalle', empresa_id=empresa_id)
             ok_envio = procesar_solicitud(
                 'interes_anuncio',
                 f"Nuevo interesado en anuncio {referencia} ({empresa_contacto['nombre']})",
                 nombre_interesado, email_interesado, telefono_interesado, mensaje_interes,
                 empresa_id=empresa_id,
                 campos_extra=[
-                    ("Anuncio", f"{referencia} {empresa_contacto['nombre']} - {url_anuncio}"),
+                    ("Anuncio", f"{referencia} {empresa_contacto['nombre']}"),
                     ("Email del anunciante (no se le ha enviado nada)", empresa_contacto['email_contacto']),
-                ]
+                ],
+                enlace=(url_anuncio, f"Ver anuncio {referencia}")
             )
 
             if ok_envio:
