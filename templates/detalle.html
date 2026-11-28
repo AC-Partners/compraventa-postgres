@@ -92,9 +92,9 @@
             <h2 class="h5 mt-4">Descripción del negocio</h2>
             <p>{{ empresa.descripcion }}</p>
 
-            {# Formulario de contacto con el anunciante - RE-AÑADIDO Y MEJORADO con Nombre, Teléfono, Email y Mensaje #}
+            {# Formulario de interés: llega solo a Pyme Market (EMAIL_DESTINO), nunca al anunciante #}
             <div class="card mt-4 p-3 shadow-sm">
-                <h2 class="h5 card-title text-primary">Contactar con el anunciante</h2>
+                <h2 class="h5 card-title text-primary">Solicitar información sobre este negocio</h2>
                 <form method="POST" action="{{ url_for('detalle', empresa_id=empresa.id) }}">
                     <div class="mb-3">
                         <label for="nombre_interesado" class="form-label">Nombre:</label>
