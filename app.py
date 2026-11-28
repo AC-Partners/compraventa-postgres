@@ -1,6 +1,7 @@
 # Importaciones necesarias para la aplicación Flask
 from flask import Flask, render_template, request, redirect, url_for, flash, Response, send_from_directory, g
 import os
+import re
 import psycopg2
 import psycopg2.extras
 from werkzeug.utils import secure_filename
@@ -1067,6 +1068,8 @@ def sitemap():
         # Artículos del blog publicados
         cur.execute(f"SELECT slug, COALESCE(publish_at, created_at) AS created_at FROM blog_posts WHERE {BLOG_VISIBLE_SQL} ORDER BY created_at DESC")
         for post in cur.fetchall():
+            if post['slug'] in REDIRECCIONES_BLOG:
+                continue
             urls.append({
                 'loc': SITE_URL + url_for('blog_post', slug=post['slug']),
                 'lastmod': post['created_at'].strftime('%Y-%m-%d') if post['created_at'] else datetime.now().strftime('%Y-%m-%d'),
@@ -1162,6 +1165,60 @@ def hora_madrid(dt):
     return dt.astimezone(TZ_MADRID)
 
 
+# --- Artículos antiguos que repetían títulos de AC Partners (mapa de palabras clave, 28 nov 2026) ---
+# Dos se reorientan a "negocio" con título nuevo y enlace al artículo equivalente de AC Partners.
+# Los dos técnicos de valoración se redirigen a AC Partners, que es quien trabaja esos términos.
+REDIRECCIONES_BLOG = {
+    'valorar-empresa-para-su-venta-activos-intangibles': 'https://acpartners.es/valorar-empresa-para-su-venta-activos-intangibles/',
+    'valoracion-de-empresas-informe-financiero-ac-partners': 'https://acpartners.es/service/valoracion-de-empresas/',
+}
+RETITULAR_BLOG = {
+    'valorar-mi-negocio-por-donde-empezar-antes-de-venderlo': {
+        'title': 'Vender mi negocio: qué preparar antes de ponerlo en venta',
+        'seo_title': 'Vender mi negocio: qué preparar antes de venderlo | Pyme Market',
+        'seo_description': 'Qué preparar antes de poner tu negocio en venta: números claros, documentos, local, un precio orientativo y un buen anuncio para atraer compradores.',
+        'enlace': '<p>Si además quieres conocer cómo se valora un negocio con método antes de venderlo, AC Partners lo explica en <a href="https://acpartners.es/valorar-mi-negocio-por-donde-empezar-antes-de-venderlo/">por dónde empezar a valorar un negocio antes de venderlo</a>.</p>',
+    },
+    'como-justificar-precio-comprador-valorar-empresa-venta': {
+        'title': 'Cómo negociar el precio de tu negocio con un comprador',
+        'seo_title': 'Cómo negociar el precio de tu negocio | Pyme Market',
+        'seo_description': 'Cómo negociar el precio de tu negocio con un comprador: qué datos enseñar, cómo defender tu cifra, qué concesiones hacer y errores que bajan el precio.',
+        'enlace': '<p>Si vendes una empresa con más estructura y necesitas defender el precio con un informe, AC Partners explica <a href="https://acpartners.es/como-justificar-precio-comprador-valorar-empresa-venta/">cómo justificar el precio de una empresa ante un comprador</a>.</p>',
+    },
+}
+
+
+def retitular_blog_antiguo(cur):
+    """Cambia una sola vez los títulos de los artículos antiguos, guardando antes una copia completa."""
+    import html as _html
+    cur.execute("CREATE TABLE IF NOT EXISTS blog_migraciones (nombre TEXT PRIMARY KEY, fecha TIMESTAMPTZ DEFAULT NOW())")
+    cur.execute("SELECT 1 FROM blog_migraciones WHERE nombre = 'retitular-2026-11-28'")
+    if cur.fetchone():
+        return
+    cur.execute("CREATE TABLE IF NOT EXISTS blog_posts_copia AS SELECT * FROM blog_posts WHERE FALSE")
+    cur.execute("ALTER TABLE blog_posts_copia ADD COLUMN IF NOT EXISTS copiado_en TIMESTAMPTZ DEFAULT NOW()")
+    cur.execute("ALTER TABLE blog_posts_copia ADD COLUMN IF NOT EXISTS motivo TEXT")
+    for slug, nuevo in RETITULAR_BLOG.items():
+        cur.execute("SELECT id, title, content FROM blog_posts WHERE slug = %s", (slug,))
+        fila = cur.fetchone()
+        if not fila:
+            continue
+        post_id, titulo_viejo, contenido = fila[0], fila[1] or '', fila[2] or ''
+        cur.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'blog_posts' ORDER BY ordinal_position")
+        columnas = ', '.join(c[0] for c in cur.fetchall())
+        cur.execute(f"INSERT INTO blog_posts_copia ({columnas}, motivo) SELECT {columnas}, 'retitular-2026-11-28' FROM blog_posts WHERE id = %s", (post_id,))
+        # Quita el primer H2 si solo repetía el título antiguo (ya está el H1)
+        m = re.search(r'<h2[^>]*>(.*?)</h2>', contenido, re.S | re.I)
+        if m and _html.unescape(re.sub(r'<[^>]+>', '', m.group(1))).strip().lower() == titulo_viejo.strip().lower():
+            contenido = contenido[:m.start()] + contenido[m.end():]
+        if nuevo['enlace'] not in contenido:
+            contenido = contenido.rstrip() + '\n' + nuevo['enlace']
+        cur.execute("UPDATE blog_posts SET title = %s, seo_title = %s, seo_description = %s, content = %s, updated_at = NOW() WHERE id = %s",
+                    (nuevo['title'], nuevo['seo_title'], nuevo['seo_description'], contenido, post_id))
+        print(f"INFO Blog: retitulado {slug} (copia en blog_posts_copia).")
+    cur.execute("INSERT INTO blog_migraciones (nombre) VALUES ('retitular-2026-11-28')")
+
+
 def preparar_blog():
     """Añade la columna publish_at si falta e importa los artículos nuevos de content/blog/."""
     if not DATABASE_URL:
@@ -1179,6 +1236,13 @@ def preparar_blog():
                     fecha TIMESTAMPTZ DEFAULT NOW()
                 )
             """)
+            cur.execute("SAVEPOINT retitular")
+            try:
+                retitular_blog_antiguo(cur)
+                cur.execute("RELEASE SAVEPOINT retitular")
+            except Exception as e:
+                cur.execute("ROLLBACK TO SAVEPOINT retitular")
+                print(f"ERROR Blog: no se pudieron cambiar los títulos antiguos: {e}")
             archivos = sorted(f for f in os.listdir(BLOG_CONTENT_DIR) if f.endswith('.json')) if os.path.isdir(BLOG_CONTENT_DIR) else []
             for nombre in archivos:
                 cur.execute("SAVEPOINT articulo")
@@ -1236,7 +1300,7 @@ def blog_list():
     cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
     cur.execute(f"""SELECT id, title, slug, COALESCE(publish_at, created_at) AS fecha, featured_image_url
                     FROM blog_posts WHERE {BLOG_VISIBLE_SQL} ORDER BY COALESCE(publish_at, created_at) DESC""")
-    posts = [dict(p, fecha=hora_madrid(p['fecha'])) for p in cur.fetchall()]
+    posts = [dict(p, fecha=hora_madrid(p['fecha'])) for p in cur.fetchall() if p['slug'] not in REDIRECCIONES_BLOG]
     cur.close()
     conn.close()
     return render_template('blog_list.html', posts=posts)
@@ -1246,6 +1310,8 @@ def blog_list():
 # Con ?admin_token=... se puede ver la vista previa de un artículo en borrador o programado.
 @app.route('/blog/<slug>')
 def blog_post(slug):
+    if slug in REDIRECCIONES_BLOG:
+        return redirect(REDIRECCIONES_BLOG[slug], code=301)
     vista_previa = es_admin()
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
