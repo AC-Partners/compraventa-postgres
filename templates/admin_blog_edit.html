@@ -23,9 +23,11 @@
             <label for="slug" class="form-label">Slug (URL amigable)</label>
             <input type="text" class="form-control" id="slug" name="slug" value="{{ post.slug if post else '' }}" required>
         </div>
+        {% set modo_html = post and post.content and ('style=' in post.content or '<details' in post.content) %}
         <div class="mb-3">
             <label for="content" class="form-label">Contenido</label>
-            <textarea class="form-control" id="content" name="content" rows="15">{{ post.content if post else '' }}</textarea>
+            {% if modo_html %}<div class="form-text mb-1">Este artículo tiene diseño propio (cajas, colores, preguntas desplegables), así que se edita como HTML para no perder el formato. Cambia solo el texto entre las etiquetas.</div>{% endif %}
+            <textarea class="form-control{% if modo_html %} font-monospace{% endif %}" id="content" name="content" rows="{{ 30 if modo_html else 15 }}">{{ post.content if post else '' }}</textarea>
         </div>
         <div class="mb-3">
             <label for="author" class="form-label">Autor</label>
@@ -35,6 +37,14 @@
             <input type="checkbox" class="form-check-input" id="is_published" name="is_published" {{ 'checked' if post and post.is_published else '' }}>
             <label class="form-check-label" for="is_published">Publicar</label>
         </div>
+        <div class="mb-3">
+            <label for="publish_at" class="form-label">Fecha y hora de publicación (hora de Madrid)</label>
+            <input type="datetime-local" class="form-control" id="publish_at" name="publish_at" style="max-width: 280px;" value="{{ post.publish_at.strftime('%Y-%m-%dT%H:%M') if post and post.publish_at else '' }}">
+            <div class="form-text">Si pones una fecha futura y marcas "Publicar", el artículo sale solo ese día. Si la dejas vacía, sale en cuanto guardes con "Publicar" marcado. Para parar un artículo programado, desmarca "Publicar".</div>
+        </div>
+        {% if post %}
+        <p><a href="{{ url_for('blog_post', slug=post.slug, admin_token=admin_token) }}" target="_blank" rel="noopener">Ver vista previa</a></p>
+        {% endif %}
         <hr>
         
         <h5>Imagen Destacada</h5>
@@ -75,6 +85,7 @@
 
 {# Este bloque es donde se inyectará el JavaScript de CKEditor #}
 {% block scripts %}
+{% if not (post and post.content and ('style=' in post.content or '<details' in post.content)) %}
 {# URL de CKEditor 5 Classic Build - Versión estable 38.0.1 #}
 <script src="https://cdn.ckeditor.com/ckeditor5/38.0.1/classic/ckeditor.js"></script>
 <script>
@@ -85,4 +96,5 @@
             console.error( 'Error al inicializar CKEditor:', error );
         } );
 </script>
+{% endif %}
 {% endblock %}

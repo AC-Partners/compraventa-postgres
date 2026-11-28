@@ -15,14 +15,15 @@
         {% endif %}
     {% endwith %}
 
+    <p class="text-muted small">Los artículos <strong>programados</strong> se publican solos en su fecha. Para pararlos, entra en Editar y desmarca "Publicar".</p>
     <table class="table table-striped">
         <thead>
             <tr>
                 <th>ID</th>
                 <th>Título</th>
                 <th>Autor</th>
-                <th>Publicado</th>
-                <th>Fecha de Creación</th>
+                <th>Estado</th>
+                <th>Fecha</th>
                 <th>Acciones</th>
             </tr>
         </thead>
@@ -33,16 +34,19 @@
                 <td>{{ post.title }}</td>
                 <td>{{ post.author }}</td>
                 <td>
-                    {% if post.is_published %}
-                        <span class="badge bg-success">Sí</span>
+                    {% if not post.is_published %}
+                        <span class="badge bg-secondary">Borrador</span>
+                    {% elif post.publish_at and post.publish_at.timestamp() > now_ts %}
+                        <span class="badge bg-warning text-dark">Programado</span>
                     {% else %}
-                        <span class="badge bg-secondary">No</span>
+                        <span class="badge bg-success">Publicado</span>
                     {% endif %}
                 </td>
-                <td>{{ post.created_at.strftime('%Y-%m-%d') }}</td>
+                <td>{{ (post.publish_at or post.created_at).strftime('%d-%m-%Y %H:%M') }}</td>
                 <td>
                     <a href="{{ url_for('admin_blog_edit', post_id=post.id, admin_token=admin_token) }}" class="btn btn-sm btn-primary">Editar</a>
-                    <form action="{{ url_for('admin_blog_delete', post_id=post.id) }}" method="POST" class="d-inline-block" onsubmit="return confirm('¿Estás seguro de que quieres eliminar este post?');">
+                    <a href="{{ url_for('blog_post', slug=post.slug, admin_token=admin_token) }}" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener">Ver</a>
+                    <form action="{{ url_for('admin_blog_delete', post_id=post.id, admin_token=admin_token) }}" method="POST" class="d-inline-block" onsubmit="return confirm('¿Estás seguro de que quieres eliminar este post?');">
                         <input type="hidden" name="admin_token" value="{{ admin_token }}">
                         <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
                     </form>

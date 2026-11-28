@@ -1,6 +1,7 @@
 # Importaciones necesarias para la aplicación Flask
 from flask import Flask, render_template, request, redirect, url_for, flash, Response, send_from_directory, g
 import os
+import re
 import psycopg2
 import psycopg2.extras
 from werkzeug.utils import secure_filename
@@ -1065,8 +1066,10 @@ def sitemap():
             })
 
         # Artículos del blog publicados
-        cur.execute("SELECT slug, created_at FROM blog_posts WHERE is_published = TRUE ORDER BY created_at DESC")
+        cur.execute(f"SELECT slug, COALESCE(publish_at, created_at) AS created_at FROM blog_posts WHERE {BLOG_VISIBLE_SQL} ORDER BY created_at DESC")
         for post in cur.fetchall():
+            if post['slug'] in REDIRECCIONES_BLOG:
+                continue
             urls.append({
                 'loc': SITE_URL + url_for('blog_post', slug=post['slug']),
                 'lastmod': post['created_at'].strftime('%Y-%m-%d') if post['created_at'] else datetime.now().strftime('%Y-%m-%d'),
@@ -1130,47 +1133,209 @@ def valorar_empresa():
 
 # --- RUTAS PÚBLICAS DEL BLOG (Bloque para sustituir tus versiones) ---
 
+# --- BLOG: ARTÍCULOS PROGRAMADOS Y SINCRONIZACIÓN DESDE content/blog/ ---
+# Los artículos de la rutina semanal se guardan como archivos JSON en content/blog/.
+# Al arrancar la aplicación (cada despliegue), los que aún no existen se copian a la BD
+# una sola vez. Después manda el panel de administración: la sincronización nunca
+# sobrescribe un artículo ni recrea uno que se haya borrado desde el panel.
+BLOG_CONTENT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'content', 'blog')
+try:
+    from zoneinfo import ZoneInfo
+    TZ_MADRID = ZoneInfo('Europe/Madrid')
+except Exception:
+    TZ_MADRID = None
+
+# Un artículo es visible si está marcado como publicado y su fecha de publicación ya ha llegado
+BLOG_VISIBLE_SQL = "is_published = TRUE AND (publish_at IS NULL OR publish_at <= NOW())"
+
+
+def url_imagen_blog(filename):
+    """URL pública de la imagen destacada: archivo estático del repo (static/...) o archivo de GCS."""
+    if filename and filename.startswith('static/'):
+        return SITE_URL + '/' + filename
+    if not CLOUD_STORAGE_BUCKET:
+        return SITE_URL + '/static/pymemarket_logo_transparent.png'
+    return get_public_image_url(filename)
+
+
+def hora_madrid(dt):
+    """Convierte una fecha con zona horaria a la hora de Madrid (para mostrarla)."""
+    if dt is None or TZ_MADRID is None or dt.tzinfo is None:
+        return dt
+    return dt.astimezone(TZ_MADRID)
+
+
+# --- Artículos antiguos que repetían títulos de AC Partners (mapa de palabras clave, 28 nov 2026) ---
+# Dos se reorientan a "negocio" con título nuevo y enlace al artículo equivalente de AC Partners.
+# Los dos técnicos de valoración se redirigen a AC Partners, que es quien trabaja esos términos.
+REDIRECCIONES_BLOG = {
+    'valorar-empresa-para-su-venta-activos-intangibles': 'https://acpartners.es/valorar-empresa-para-su-venta-activos-intangibles/',
+    'valoracion-de-empresas-informe-financiero-ac-partners': 'https://acpartners.es/service/valoracion-de-empresas/',
+}
+RETITULAR_BLOG = {
+    'valorar-mi-negocio-por-donde-empezar-antes-de-venderlo': {
+        'title': 'Vender mi negocio: qué preparar antes de ponerlo en venta',
+        'seo_title': 'Vender mi negocio: qué preparar antes de venderlo | Pyme Market',
+        'seo_description': 'Qué preparar antes de poner tu negocio en venta: números claros, documentos, local, un precio orientativo y un buen anuncio para atraer compradores.',
+        'enlace': '<p>Si además quieres conocer cómo se valora un negocio con método antes de venderlo, AC Partners lo explica en <a href="https://acpartners.es/valorar-mi-negocio-por-donde-empezar-antes-de-venderlo/">por dónde empezar a valorar un negocio antes de venderlo</a>.</p>',
+    },
+    'como-justificar-precio-comprador-valorar-empresa-venta': {
+        'title': 'Cómo negociar el precio de tu negocio con un comprador',
+        'seo_title': 'Cómo negociar el precio de tu negocio | Pyme Market',
+        'seo_description': 'Cómo negociar el precio de tu negocio con un comprador: qué datos enseñar, cómo defender tu cifra, qué concesiones hacer y errores que bajan el precio.',
+        'enlace': '<p>Si vendes una empresa con más estructura y necesitas defender el precio con un informe, AC Partners explica <a href="https://acpartners.es/como-justificar-precio-comprador-valorar-empresa-venta/">cómo justificar el precio de una empresa ante un comprador</a>.</p>',
+    },
+}
+
+
+def retitular_blog_antiguo(cur):
+    """Cambia una sola vez los títulos de los artículos antiguos, guardando antes una copia completa."""
+    import html as _html
+    cur.execute("CREATE TABLE IF NOT EXISTS blog_migraciones (nombre TEXT PRIMARY KEY, fecha TIMESTAMPTZ DEFAULT NOW())")
+    cur.execute("SELECT 1 FROM blog_migraciones WHERE nombre = 'retitular-2026-11-28'")
+    if cur.fetchone():
+        return
+    cur.execute("CREATE TABLE IF NOT EXISTS blog_posts_copia AS SELECT * FROM blog_posts WHERE FALSE")
+    cur.execute("ALTER TABLE blog_posts_copia ADD COLUMN IF NOT EXISTS copiado_en TIMESTAMPTZ DEFAULT NOW()")
+    cur.execute("ALTER TABLE blog_posts_copia ADD COLUMN IF NOT EXISTS motivo TEXT")
+    for slug, nuevo in RETITULAR_BLOG.items():
+        cur.execute("SELECT id, title, content FROM blog_posts WHERE slug = %s", (slug,))
+        fila = cur.fetchone()
+        if not fila:
+            continue
+        post_id, titulo_viejo, contenido = fila[0], fila[1] or '', fila[2] or ''
+        cur.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'blog_posts' ORDER BY ordinal_position")
+        columnas = ', '.join(c[0] for c in cur.fetchall())
+        cur.execute(f"INSERT INTO blog_posts_copia ({columnas}, motivo) SELECT {columnas}, 'retitular-2026-11-28' FROM blog_posts WHERE id = %s", (post_id,))
+        # Quita el primer H2 si solo repetía el título antiguo (ya está el H1)
+        m = re.search(r'<h2[^>]*>(.*?)</h2>', contenido, re.S | re.I)
+        if m and _html.unescape(re.sub(r'<[^>]+>', '', m.group(1))).strip().lower() == titulo_viejo.strip().lower():
+            contenido = contenido[:m.start()] + contenido[m.end():]
+        if nuevo['enlace'] not in contenido:
+            contenido = contenido.rstrip() + '\n' + nuevo['enlace']
+        cur.execute("UPDATE blog_posts SET title = %s, seo_title = %s, seo_description = %s, content = %s, updated_at = NOW() WHERE id = %s",
+                    (nuevo['title'], nuevo['seo_title'], nuevo['seo_description'], contenido, post_id))
+        print(f"INFO Blog: retitulado {slug} (copia en blog_posts_copia).")
+    cur.execute("INSERT INTO blog_migraciones (nombre) VALUES ('retitular-2026-11-28')")
+
+
+def preparar_blog():
+    """Añade la columna publish_at si falta e importa los artículos nuevos de content/blog/."""
+    if not DATABASE_URL:
+        return
+    conn = None
+    try:
+        conn = get_db_connection()
+        with conn.cursor() as cur:
+            cur.execute("SELECT pg_advisory_xact_lock(724001)")  # evita dos importaciones a la vez
+            cur.execute("ALTER TABLE blog_posts ADD COLUMN IF NOT EXISTS publish_at TIMESTAMPTZ")
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS blog_sincronizados (
+                    slug TEXT PRIMARY KEY,
+                    post_id INTEGER,
+                    fecha TIMESTAMPTZ DEFAULT NOW()
+                )
+            """)
+            cur.execute("SAVEPOINT retitular")
+            try:
+                retitular_blog_antiguo(cur)
+                cur.execute("RELEASE SAVEPOINT retitular")
+            except Exception as e:
+                cur.execute("ROLLBACK TO SAVEPOINT retitular")
+                print(f"ERROR Blog: no se pudieron cambiar los títulos antiguos: {e}")
+            archivos = sorted(f for f in os.listdir(BLOG_CONTENT_DIR) if f.endswith('.json')) if os.path.isdir(BLOG_CONTENT_DIR) else []
+            for nombre in archivos:
+                cur.execute("SAVEPOINT articulo")
+                try:
+                    with open(os.path.join(BLOG_CONTENT_DIR, nombre), encoding='utf-8') as fh:
+                        art = json.load(fh)
+                    slug = slugify(art.get('slug') or '')
+                    if not slug or not art.get('title') or not art.get('content'):
+                        print(f"AVISO Blog: {nombre} no tiene título, slug o contenido. Se ignora.")
+                        continue
+                    cur.execute("SELECT 1 FROM blog_sincronizados WHERE slug = %s", (slug,))
+                    if cur.fetchone():
+                        continue  # ya importado antes: manda lo que haya en el panel
+                    cur.execute("SELECT id FROM blog_posts WHERE slug = %s", (slug,))
+                    existente = cur.fetchone()
+                    if existente:
+                        cur.execute("INSERT INTO blog_sincronizados (slug, post_id) VALUES (%s, %s)", (slug, existente[0]))
+                        print(f"AVISO Blog: ya existía un artículo con el slug {slug}. No se toca.")
+                        continue
+                    publish_at = datetime.fromisoformat(art['publish_at']) if art.get('publish_at') else None
+                    imagen = art.get('featured_image') or app.config['DEFAULT_IMAGE_GCS_FILENAME']
+                    cur.execute(
+                        """INSERT INTO blog_posts (title, slug, content, author, is_published, seo_title, seo_description,
+                               featured_image_filename_gcs, featured_image_url, created_at, publish_at)
+                           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), %s) RETURNING id""",
+                        (art['title'], slug, art['content'], art.get('author') or 'Pyme Market',
+                         art.get('estado') == 'programado', art.get('seo_title'), art.get('seo_description'),
+                         imagen, url_imagen_blog(imagen), publish_at)
+                    )
+                    nuevo_id = cur.fetchone()[0]
+                    cur.execute("INSERT INTO blog_sincronizados (slug, post_id) VALUES (%s, %s)", (slug, nuevo_id))
+                    print(f"INFO Blog: importado {slug} (id {nuevo_id}, estado {art.get('estado')}).")
+                    cur.execute("RELEASE SAVEPOINT articulo")
+                except Exception as e:
+                    cur.execute("ROLLBACK TO SAVEPOINT articulo")
+                    print(f"ERROR Blog: no se pudo importar {nombre}: {e}")
+        conn.commit()
+    except Exception as e:
+        if conn:
+            conn.rollback()
+        print(f"ERROR Blog: no se pudo preparar el blog: {e}")
+    finally:
+        if conn:
+            conn.close()
+
+
+def es_admin():
+    return bool(ADMIN_TOKEN) and request.args.get('admin_token') == ADMIN_TOKEN
+
+
 # 1. RUTA PÚBLICA PARA LA LISTA DEL BLOG (blog_list.html)
 @app.route('/blog')
 def blog_list():
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
-    # CONSULTA FINAL: Usa 'created_at' y 'is_published'
-    cur.execute("SELECT id, title, slug, created_at, extract(epoch from created_at) as timestamp, featured_image_url FROM blog_posts WHERE is_published = TRUE ORDER BY created_at DESC")
-    posts = cur.fetchall()
+    cur.execute(f"""SELECT id, title, slug, COALESCE(publish_at, created_at) AS fecha, featured_image_url
+                    FROM blog_posts WHERE {BLOG_VISIBLE_SQL} ORDER BY COALESCE(publish_at, created_at) DESC""")
+    posts = [dict(p, fecha=hora_madrid(p['fecha'])) for p in cur.fetchall() if p['slug'] not in REDIRECCIONES_BLOG]
     cur.close()
     conn.close()
     return render_template('blog_list.html', posts=posts)
 
 
 # 2. RUTA PÚBLICA PARA EL DETALLE DEL POST DEL BLOG (blog_post.html)
+# Con ?admin_token=... se puede ver la vista previa de un artículo en borrador o programado.
 @app.route('/blog/<slug>')
 def blog_post(slug):
+    if slug in REDIRECCIONES_BLOG:
+        return redirect(REDIRECCIONES_BLOG[slug], code=301)
+    vista_previa = es_admin()
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
-    # CONSULTA FINAL: Usa 'is_published'. SELECT * recupera 'featured_image_url'.
-    cur.execute("SELECT * FROM blog_posts WHERE slug = %s AND is_published = TRUE", (slug,))
+    if vista_previa:
+        cur.execute("SELECT * FROM blog_posts WHERE slug = %s", (slug,))
+    else:
+        cur.execute(f"SELECT * FROM blog_posts WHERE slug = %s AND {BLOG_VISIBLE_SQL}", (slug,))
     post = cur.fetchone()
     cur.close()
     conn.close()
 
     if post is None:
-        return render_template('404.html'), 404 
-    
-    # *** CORRECCIÓN CRÍTICA: Convertir DictRow a dict estándar para añadir 'fecha_formateada' ***
-    post = dict(post) 
+        return render_template('404.html'), 404
 
-    # Usa 'created_at' para el formateo
-    if post.get('created_at'): 
-        post_date = post['created_at'].strftime("%d de %B de %Y").replace(
-            'January', 'Enero').replace('February', 'Febrero').replace('March', 'Marzo').replace(
-            'April', 'Abril').replace('May', 'Mayo').replace('June', 'Junio').replace(
-            'July', 'Julio').replace('August', 'Agosto').replace('September', 'Septiembre').replace(
-            'October', 'Octubre').replace('November', 'Noviembre').replace('December', 'Diciembre')
-        # Ya es un diccionario, así que añadir la clave funciona:
-        post['fecha_formateada'] = post_date
-    
-    return render_template('blog_post.html', post=post)
+    post = dict(post)
+    post['fecha'] = hora_madrid(post.get('publish_at') or post.get('created_at'))
+    ahora = datetime.now(post['publish_at'].tzinfo) if post.get('publish_at') else None
+    if not post['is_published']:
+        post['estado_previa'] = 'Borrador: no se publicará hasta que marques "Publicar" en el panel.'
+    elif post.get('publish_at') and post['publish_at'] > ahora:
+        post['estado_previa'] = 'Programado para el ' + post['fecha'].strftime('%d-%m-%Y a las %H:%M') + ' (hora de Madrid).'
+    else:
+        post['estado_previa'] = None
+    return render_template('blog_post.html', post=post, vista_previa=vista_previa)
 
 # -------------------------------------------------------------
 # INICIO DE LAS RUTAS DE ADMINISTRACIÓN DEL BLOG
@@ -1182,13 +1347,13 @@ def admin_blog_list():
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
     # CONSULTA FINAL: Usa 'is_published' y 'created_at'
-    cur.execute("SELECT id, title, is_published, created_at FROM blog_posts ORDER BY created_at DESC")
-    posts = cur.fetchall()
+    cur.execute("SELECT id, title, slug, author, is_published, created_at, publish_at FROM blog_posts ORDER BY COALESCE(publish_at, created_at) DESC")
+    posts = [dict(p, publish_at=hora_madrid(p['publish_at'])) for p in cur.fetchall()]
     cur.close()
     conn.close()
     # Asegúrate de pasar el token si lo necesitas en el template
     token = request.args.get('admin_token') 
-    return render_template('admin_blog_list.html', posts=posts, admin_token=token)
+    return render_template('admin_blog_list.html', posts=posts, admin_token=token, now_ts=datetime.now().timestamp())
 
 
 @app.route('/admin/blog/edit', defaults={'post_id': None}, methods=['GET', 'POST']) # Renombrada
@@ -1204,6 +1369,8 @@ def admin_blog_edit(post_id=None):
     if post_id:
         cur.execute("SELECT * FROM blog_posts WHERE id = %s", (post_id,))
         post = cur.fetchone()
+        if post:
+            post = dict(post, publish_at=hora_madrid(post.get('publish_at')))
         if not post:
             cur.close()
             conn.close()
@@ -1221,6 +1388,16 @@ def admin_blog_edit(post_id=None):
         is_published = 'is_published' in request.form 
         seo_title = request.form.get('seo_title')
         seo_description = request.form.get('seo_description')
+        # Fecha de publicación (hora de Madrid). Vacía = se publica en cuanto se marque "Publicar".
+        publish_at = None
+        publish_at_txt = (request.form.get('publish_at') or '').strip()
+        if publish_at_txt:
+            try:
+                publish_at = datetime.strptime(publish_at_txt, '%Y-%m-%dT%H:%M')
+                if TZ_MADRID:
+                    publish_at = publish_at.replace(tzinfo=TZ_MADRID)
+            except ValueError:
+                flash('La fecha de publicación no es válida. Se ha dejado vacía.', 'warning')
 
         # Lógica de slug: usar el input si existe, sino generarlo del título
         slug = slugify(slug_input) if slug_input else slugify(title)
@@ -1235,11 +1412,11 @@ def admin_blog_edit(post_id=None):
         featured_image_filename_gcs = post['featured_image_filename_gcs'] if post and post['featured_image_filename_gcs'] else app.config.get('DEFAULT_IMAGE_GCS_FILENAME')
         
         if remove_image:
-            if featured_image_filename_gcs and featured_image_filename_gcs != app.config.get('DEFAULT_IMAGE_GCS_FILENAME'):
+            if featured_image_filename_gcs and featured_image_filename_gcs != app.config.get('DEFAULT_IMAGE_GCS_FILENAME') and not featured_image_filename_gcs.startswith('static/'):
                 delete_from_gcs(featured_image_filename_gcs)
             featured_image_filename_gcs = app.config.get('DEFAULT_IMAGE_GCS_FILENAME')
         elif imagen_subida and imagen_subida.filename: # Si se sube una nueva imagen
-            if featured_image_filename_gcs and featured_image_filename_gcs != app.config.get('DEFAULT_IMAGE_GCS_FILENAME'):
+            if featured_image_filename_gcs and featured_image_filename_gcs != app.config.get('DEFAULT_IMAGE_GCS_FILENAME') and not featured_image_filename_gcs.startswith('static/'):
                 delete_from_gcs(featured_image_filename_gcs) # Eliminar la antigua si no es la por defecto
 
             if allowed_file(imagen_subida.filename):
@@ -1253,7 +1430,7 @@ def admin_blog_edit(post_id=None):
             else:
                 flash('Tipo de archivo de imagen no permitido.', 'danger')
         
-        featured_image_url = get_public_image_url(featured_image_filename_gcs)
+        featured_image_url = url_imagen_blog(featured_image_filename_gcs)
         # ... (Fin de la lógica de imagen) ...
 
         errores = []
@@ -1275,19 +1452,19 @@ def admin_blog_edit(post_id=None):
                     title = %s, slug = %s, content = %s, author = %s, is_published = %s,
                     seo_title = %s, seo_description = %s,
                     featured_image_filename_gcs = %s, featured_image_url = %s,
-                    updated_at = NOW()
+                    publish_at = %s, updated_at = NOW()
                     WHERE id = %s
                     """,
-                    (title, slug, content, author, is_published, seo_title, seo_description, featured_image_filename_gcs, featured_image_url, post_id)
+                    (title, slug, content, author, is_published, seo_title, seo_description, featured_image_filename_gcs, featured_image_url, publish_at, post_id)
                 )
                 flash('Post de blog actualizado con éxito.', 'success')
             else:
                 # INSERT FINAL: Usa 'content', 'is_published' y 'created_at'
                 cur.execute(
-                    """INSERT INTO blog_posts (title, slug, content, author, is_published, seo_title, seo_description, featured_image_filename_gcs, featured_image_url, created_at)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, NOW()) RETURNING id
+                    """INSERT INTO blog_posts (title, slug, content, author, is_published, seo_title, seo_description, featured_image_filename_gcs, featured_image_url, created_at, publish_at)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), %s) RETURNING id
                     """,
-                    (title, slug, content, author, is_published, seo_title, seo_description, featured_image_filename_gcs, featured_image_url)
+                    (title, slug, content, author, is_published, seo_title, seo_description, featured_image_filename_gcs, featured_image_url, publish_at)
                 )
                 new_id = cur.fetchone()[0]
                 flash('Nuevo post de blog creado con éxito.', 'success')
@@ -1339,7 +1516,7 @@ def admin_blog_delete(post_id):
         conn.commit()
 
         # Si el post tenía una imagen y no era la por defecto, la eliminamos de GCS
-        if post_image_filename and post_image_filename != app.config.get('DEFAULT_IMAGE_GCS_FILENAME'):
+        if post_image_filename and post_image_filename != app.config.get('DEFAULT_IMAGE_GCS_FILENAME') and not post_image_filename.startswith('static/'):
             delete_from_gcs(post_image_filename)
 
         flash(f'El post "{titulo_post}" ha sido ELIMINADO permanentemente.', 'success')
@@ -1517,6 +1694,9 @@ def admin_delete_ad(empresa_id):
 
     return redirect(url_for('admin', admin_token=admin_token))
 
+
+# Prepara el blog al arrancar (columna de programación e importación de content/blog/)
+preparar_blog()
 
 if __name__ == '__main__':
     # Usar el puerto proporcionado por Render o el 5000 por defecto
