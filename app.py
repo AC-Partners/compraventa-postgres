@@ -257,11 +257,11 @@ def cuerpo_email_solicitud(titulo, campos):
     return f"<h2>{escape(titulo)}</h2>{filas}"
 
 
-def procesar_solicitud(tipo, titulo, nombre, email, telefono=None, mensaje=None, empresa_id=None, destinatario=None):
+def procesar_solicitud(tipo, titulo, nombre, email, telefono=None, mensaje=None, empresa_id=None, destinatario=None, campos_extra=None):
     """Guarda la solicitud y la envía por email. Devuelve True si al menos una de las dos cosas funcionó."""
     guardada = guardar_solicitud(tipo, nombre, email, telefono, mensaje, empresa_id)
     destinatario = destinatario or os.environ.get('EMAIL_DESTINO')
-    campos = [("Nombre", nombre), ("Email", email), ("Teléfono", telefono)]
+    campos = list(campos_extra or []) + [("Nombre", nombre), ("Email", email), ("Teléfono", telefono)]
     if mensaje:
         campos.append(("Mensaje", mensaje))
     enviada = False
@@ -761,17 +761,25 @@ def detalle(empresa_id):
             # Convertir a diccionario estándar para uso seguro
             empresa_contacto = dict(empresa_row) 
 
+            # Un único email por destinatario y siempre con la referencia del anuncio.
+            referencia = f"#{empresa_id}"
+            titulo = f"Nuevo interesado en tu anuncio {referencia}: {empresa_contacto['nombre']}"
+            url_anuncio = url_for('detalle', empresa_id=empresa_id, _external=True)
+            email_anunciante = (empresa_contacto['email_contacto'] or '').strip()
             ok_anunciante = procesar_solicitud(
-                'interes_anuncio',
-                f"Nuevo interesado en tu anuncio: {empresa_contacto['nombre']}",
+                'interes_anuncio', titulo,
                 nombre_interesado, email_interesado, telefono_interesado, mensaje_interes,
-                empresa_id=empresa_id, destinatario=empresa_contacto['email_contacto']
+                empresa_id=empresa_id, destinatario=email_anunciante or None,
+                campos_extra=[("Anuncio", f"{referencia} {empresa_contacto['nombre']} - {url_anuncio}")]
             )
-            # Copia al administrador para poder hacer seguimiento del lead
-            admin_email = os.environ.get('EMAIL_DESTINO')
-            if admin_email:
-                send_email(admin_email, f"[Pyme Market] Copia: interesado en anuncio #{empresa_id} ({empresa_contacto['nombre']})",
-                           cuerpo_email_solicitud(f"Interesado en anuncio #{empresa_id}", [
+            # Copia al administrador para hacer seguimiento del lead, salvo que el
+            # administrador sea el propio anunciante (ya ha recibido el email anterior).
+            admin_email = (os.environ.get('EMAIL_DESTINO') or '').strip()
+            if admin_email and email_anunciante and admin_email.lower() != email_anunciante.lower():
+                send_email(admin_email, f"[Pyme Market] Copia: interesado en anuncio {referencia} ({empresa_contacto['nombre']})",
+                           cuerpo_email_solicitud(f"Interesado en anuncio {referencia}", [
+                               ("Anuncio", f"{referencia} {empresa_contacto['nombre']} - {url_anuncio}"),
+                               ("Email del anunciante", email_anunciante),
                                ("Nombre", nombre_interesado), ("Email", email_interesado),
                                ("Teléfono", telefono_interesado), ("Mensaje", mensaje_interes)]))
 
