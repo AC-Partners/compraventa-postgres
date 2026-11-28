@@ -1,9 +1,9 @@
 {% extends 'base.html' %}
 
-{% block title %}{{ seo.title if seo else 'Compra-Venta de Empresas y Traspaso de Negocios en España | Pyme Market' }}{% endblock %}
+{% block title %}{{ seo.title if seo else 'Negocios en venta y traspasos en España | Pyme Market' }}{% endblock %}
 
 {% block meta_extra %}
-    <meta name="description" content="{{ seo.description if seo else 'Encuentra oportunidades de compra-venta de empresas y traspasos de negocios en España. Pymes rentables por sector y provincia. ¡Tu inversión segura empieza en Pyme Market!' }}">
+    <meta name="description" content="{{ seo.description if seo else 'Negocios en venta y traspasos en España: bares, comercios, clínicas, academias y más, por sector y provincia. Pymes rentables por sector y provincia. ¡Tu inversión segura empieza en Pyme Market!' }}">
 {% endblock %}
 
 {% block robots %}{% if noindex %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
@@ -130,12 +130,13 @@
 {% endif %}
 
 <div class="card bg-light border-0 p-4 my-5 text-center">
-    <h2 class="h4">¿Quieres vender tu empresa?</h2>
-    <p class="mb-3">Publica tu anuncio gratis o descubre cuánto vale tu negocio con una valoración profesional.</p>
+    <h2 class="h4">¿Quieres vender tu negocio?</h2>
+    <p class="mb-3">Publica tu anuncio gratis o calcula cuánto vale tu negocio.</p>
     <div>
         <a href="{{ url_for('publicar') }}" class="btn btn-success me-2 mb-2">Publicar anuncio gratis</a>
         <a href="{{ url_for('valorar_empresa') }}" class="btn btn-outline-primary mb-2">¿Cuánto vale mi negocio?</a>
     </div>
+    <p class="small text-muted mt-3 mb-0">¿Prefieres que un profesional lleve la venta? <a href="https://acpartners.es/service/venta-empresas/">Intermediación en la compraventa de empresas con AC Partners</a>.</p>
 </div>
 
 {% if enlaces_provincias or enlaces_actividades %}

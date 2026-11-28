@@ -439,10 +439,10 @@ def listado_provincia(slug):
     if not provincia:
         return render_template('404.html'), 404
     seo = {
-        'title': f"Negocios en venta en {provincia} | Traspasos y empresas - Pyme Market",
-        'description': f"Empresas en venta y traspasos de negocios en {provincia}. Consulta precio, facturación y contacta directamente con el vendedor en Pyme Market.",
+        'title': f"Negocios en venta en {provincia} | Traspasos - Pyme Market",
+        'description': f"Negocios en venta y traspasos en {provincia}. Consulta precio, facturación y contacta directamente con el vendedor en Pyme Market.",
         'h1': f"Negocios en venta en {provincia}",
-        'intro': f"Oportunidades de <strong>compra-venta de empresas</strong> y <strong>traspaso de negocios en {provincia}</strong>. ¿Tienes un negocio en {provincia}? Publica tu anuncio gratis o solicita una valoración de tu empresa.",
+        'intro': f"Negocios en venta y <strong>traspasos de negocios en {provincia}</strong>. ¿Tienes un negocio en {provincia}? Publica tu anuncio gratis o calcula cuánto vale.",
         'breadcrumb': provincia,
     }
     return index(seo=seo, slug_provincia=slug)
@@ -457,7 +457,7 @@ def listado_actividad(slug):
         'title': f"{actividad} en venta | Traspaso de negocios - Pyme Market",
         'description': f"Negocios de {actividad.lower()} en venta y traspaso en España. Compara precio y facturación y contacta con el vendedor en Pyme Market.",
         'h1': f"Negocios de {actividad} en venta",
-        'intro': f"Empresas y traspasos del sector <strong>{actividad}</strong> en toda España. ¿Quieres vender un negocio de {actividad.lower()}? Publica tu anuncio gratis o solicita una valoración.",
+        'intro': f"Negocios y traspasos del sector <strong>{actividad}</strong> en toda España. ¿Quieres vender un negocio de {actividad.lower()}? Publica tu anuncio gratis o calcula cuánto vale.",
         'breadcrumb': actividad,
     }
     return index(seo=seo, slug_actividad=slug)
