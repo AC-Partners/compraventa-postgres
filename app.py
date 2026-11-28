@@ -212,7 +212,7 @@ def send_email(to_email, subject, body):
 
 
 # ---------------------------------------------------------------
-# SOLICITUDES DE CONTACTO (valoración, contacto, estudio de ahorros, interés en anuncio)
+# SOLICITUDES DE CONTACTO (valoración, contacto, interés en anuncio)
 # ---------------------------------------------------------------
 from markupsafe import escape
 
@@ -1030,7 +1030,6 @@ def sitemap():
         {'loc': HOST_URL, 'lastmod': datetime.now().strftime('%Y-%m-%d'), 'changefreq': 'daily', 'priority': '1.0'},
         {'loc': SITE_URL + url_for('publicar'), 'lastmod': datetime.now().strftime('%Y-%m-%d'), 'changefreq': 'weekly', 'priority': '0.8'},
         {'loc': SITE_URL + url_for('valorar_empresa'), 'lastmod': datetime.now().strftime('%Y-%m-%d'), 'changefreq': 'monthly', 'priority': '0.8'},
-        {'loc': SITE_URL + url_for('estudio_ahorros'), 'lastmod': datetime.now().strftime('%Y-%m-%d'), 'changefreq': 'monthly', 'priority': '0.5'},
         {'loc': SITE_URL + url_for('blog_list'), 'lastmod': datetime.now().strftime('%Y-%m-%d'), 'changefreq': 'weekly', 'priority': '0.6'},
         {'loc': SITE_URL + url_for('contacto'), 'lastmod': datetime.now().strftime('%Y-%m-%d'), 'changefreq': 'yearly', 'priority': '0.3'},
     ]
@@ -1367,23 +1366,10 @@ def politica_cookies():
     # Renderizarás una plantilla que tienes que crear
     return render_template('politica_cookies.html')
     
-# Ruta para la página de Estudio de Ahorros
-@app.route('/estudio-ahorros', methods=['GET', 'POST'])
-def estudio_ahorros():
-    """Ruta para la página de Estudio de Ahorros."""
-    if request.method == 'POST':
-        nombre = (request.form.get('nombre_contacto') or '').strip()
-        telefono = (request.form.get('telefono_contacto') or '').strip()
-        email = (request.form.get('email_contacto') or '').strip()
-        if not nombre or not telefono or '@' not in email:
-            flash('Por favor, completa nombre, teléfono y un email válido.', 'danger')
-        elif procesar_solicitud('estudio_ahorros', 'Nueva solicitud de estudio de ahorros', nombre, email, telefono):
-            flash('¡Gracias! Hemos recibido tu solicitud. Te contactaremos en breve.', 'success')
-            return redirect(url_for('estudio_ahorros'))
-        else:
-            flash('No hemos podido registrar tu solicitud. Por favor, inténtalo de nuevo más tarde.', 'danger')
-    # Renderizarás una plantilla que tienes que crear
-    return render_template('estudio_ahorros.html')
+# Estudio de ahorros eliminado: redirección permanente para no perder enlaces ni posicionamiento
+@app.route('/estudio-ahorros')
+def estudio_ahorros_retirado():
+    return redirect(url_for('index'), code=301)
 
 # Ruta para la página de Contacto
 @app.route('/contacto', methods=['GET', 'POST'])
