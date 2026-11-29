@@ -42,7 +42,7 @@
             </ul>
         </div>
         <div class="col-lg-5 text-center">
-            <a href="{{ url_for('valorar_empresa') }}" class="btn btn-calc btn-lg w-100"><i class="bi bi-calculator me-2"></i>Calcular el valor de mi negocio</a>
+            <a href="{{ url_for('valorar_empresa') }}" class="btn btn-calc btn-lg w-100" data-calc-origen="portada_bloque"><i class="bi bi-calculator me-2"></i>Calcular el valor de mi negocio</a>
             <p class="small mt-3 mb-0 calc-hero-texto">Solo necesitas tus ventas y tu resultado del último año.</p>
         </div>
     </div>
@@ -154,7 +154,7 @@
     <p class="mb-3">Publica tu anuncio gratis o calcula cuánto vale tu negocio.</p>
     <div>
         <a href="{{ url_for('publicar') }}" class="btn btn-success me-2 mb-2">Publicar anuncio gratis</a>
-        <a href="{{ url_for('valorar_empresa') }}" class="btn btn-outline-primary mb-2">¿Cuánto vale mi negocio?</a>
+        <a href="{{ url_for('valorar_empresa') }}" class="btn btn-outline-primary mb-2" data-calc-origen="portada_final">¿Cuánto vale mi negocio?</a>
     </div>
     <p class="small text-muted mt-3 mb-0">¿Prefieres que un profesional lleve la venta? <a href="https://acpartners.es/service/venta-empresas/">Intermediación en la compraventa de empresas con AC Partners</a>.</p>
 </div>

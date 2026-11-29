@@ -15,6 +15,54 @@
             {% endif %}
         {% endwith %}
 
+        {# Contador anónimo de uso de la calculadora #}
+        {% set nombres_origen = {'portada_bloque': 'Bloque de la portada', 'menu': 'Menú', 'portada_final': 'Bloque final de la portada',
+                                 'anuncio': 'Ficha de un anuncio', 'publicar': 'Página de publicar anuncio', 'directo': 'Directo o buscador'} %}
+        <div class="card shadow-sm mb-5">
+            <div class="card-body">
+                <h2 class="h5 mb-1"><i class="bi bi-calculator me-2"></i>Uso de la calculadora</h2>
+                {% if uso_calc is none %}
+                    <p class="text-muted mb-0">No se han podido cargar las cifras. Revisa el log de Render.</p>
+                {% elif not uso_calc.periodos %}
+                    <p class="text-muted mb-0">Todavía no hay usos registrados. Las cifras aparecerán aquí con la primera visita a la calculadora.</p>
+                {% else %}
+                    <p class="small text-muted">Datos anónimos, sin nombres ni emails. Contando desde el {{ uso_calc.desde.strftime('%d/%m/%Y') }}.</p>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-4">
+                            <thead class="table-light"><tr>
+                                <th></th><th class="text-end">Visitas</th><th class="text-end">Cálculos</th>
+                                <th class="text-end">Solicitudes de valoración</th><th class="text-end">% que calcula</th><th class="text-end">% que pide valoración</th>
+                            </tr></thead>
+                            <tbody>
+                            {% for f in uso_calc.periodos %}
+                                <tr{% if loop.last %} class="fw-semibold"{% endif %}>
+                                    <td>{{ f.periodo }}</td><td class="text-end">{{ f.visitas }}</td><td class="text-end">{{ f.calculos }}</td>
+                                    <td class="text-end">{{ f.solicitudes }}</td>
+                                    <td class="text-end">{{ f.pct_calculo ~ ' %' if f.pct_calculo is not none else '–' }}</td>
+                                    <td class="text-end">{{ f.pct_solicitud ~ ' %' if f.pct_solicitud is not none else '–' }}</td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="row g-4">
+                        {% for titulo, filas, nombres in [('Sectores más calculados (30 días)', uso_calc.sectores, none),
+                                                          ('Ventas de los negocios calculados (30 días)', uso_calc.tramos, none),
+                                                          ('Desde dónde entran (30 días)', uso_calc.origenes, nombres_origen)] %}
+                        <div class="col-md-4">
+                            <h3 class="h6">{{ titulo }}</h3>
+                            {% if filas %}
+                            <table class="table table-sm small mb-0"><tbody>
+                                {% for r in filas %}<tr><td>{{ nombres[r.nombre] if nombres and r.nombre in nombres else r.nombre }}</td><td class="text-end">{{ r.total }}</td></tr>{% endfor %}
+                            </tbody></table>
+                            {% else %}<p class="small text-muted">Sin datos todavía.</p>{% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
         <div class="table-responsive">
             <table class="table table-striped table-hover">
                 <thead>

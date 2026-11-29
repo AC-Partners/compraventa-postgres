@@ -1100,6 +1100,110 @@ def sitemap():
 
     return Response(xml_content, mimetype='application/xml')
 
+# ---------------------------------------------------------------
+# CONTADOR ANÓNIMO DE USO DE LA CALCULADORA (sin datos personales)
+# ---------------------------------------------------------------
+USO_TIPOS = ('visita', 'calculo', 'solicitud')
+USO_ORIGENES = ('portada_bloque', 'menu', 'portada_final', 'anuncio', 'publicar', 'directo')
+TRAMOS_VENTAS = [(100_000, 'Menos de 100.000 €'), (500_000, '100.000 – 500.000 €'),
+                 (2_000_000, '500.000 – 2 M€'), (10_000_000, '2 – 10 M€'), (None, 'Más de 10 M€')]
+
+
+def tramo_ventas(ventas):
+    v = calculadora._num(ventas)
+    if not v or v <= 0:
+        return None
+    for limite, etiqueta in TRAMOS_VENTAS:
+        if limite is None or v < limite:
+            return etiqueta
+
+
+def registrar_uso_calculadora(tipo, sector=None, ventas=None, origen=None):
+    """Suma un uso de la calculadora. Nunca debe romper la página: si falla, solo lo anota en el log."""
+    if tipo not in USO_TIPOS:
+        return False
+    conn = None
+    try:
+        conn = get_db_connection()
+        with conn.cursor() as cur:
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS calculadora_usos (
+                    id SERIAL PRIMARY KEY,
+                    fecha TIMESTAMPTZ DEFAULT NOW(),
+                    tipo VARCHAR(20) NOT NULL,
+                    sector TEXT,
+                    tramo_ventas TEXT,
+                    origen VARCHAR(30)
+                )
+            """)
+            cur.execute("INSERT INTO calculadora_usos (tipo, sector, tramo_ventas, origen) VALUES (%s, %s, %s, %s)",
+                        (tipo, sector, tramo_ventas(ventas), origen if origen in USO_ORIGENES else None))
+        conn.commit()
+        return True
+    except Exception as e:
+        print(f"ERROR Contador calculadora: {e}")
+        return False
+    finally:
+        if conn:
+            conn.close()
+
+
+def resumen_uso_calculadora():
+    """Cifras para el panel de administración. Devuelve None si aún no hay tabla o falla la consulta."""
+    conn = None
+    try:
+        conn = get_db_connection()
+        with conn.cursor(cursor_factory=psycopg2.extras.DictCursor) as cur:
+            cur.execute("SELECT to_regclass('calculadora_usos') IS NOT NULL AS existe")
+            if not cur.fetchone()['existe']:
+                return dict(periodos=[], sectores=[], tramos=[], origenes=[], desde=None)
+            hoy = "(fecha AT TIME ZONE 'Europe/Madrid')::date = (NOW() AT TIME ZONE 'Europe/Madrid')::date"
+            periodos = []
+            for nombre, filtro in (('Hoy', hoy), ('Últimos 7 días', "fecha >= NOW() - INTERVAL '7 days'"),
+                                   ('Últimos 30 días', "fecha >= NOW() - INTERVAL '30 days'"), ('Total', 'TRUE')):
+                cur.execute(f"""SELECT COUNT(*) FILTER (WHERE tipo = 'visita') AS visitas,
+                                       COUNT(*) FILTER (WHERE tipo = 'calculo') AS calculos,
+                                       COUNT(*) FILTER (WHERE tipo = 'solicitud') AS solicitudes
+                                FROM calculadora_usos WHERE {filtro}""")
+                f = dict(cur.fetchone())
+                f['periodo'] = nombre
+                f['pct_calculo'] = round(100 * f['calculos'] / f['visitas']) if f['visitas'] else None
+                f['pct_solicitud'] = round(100 * f['solicitudes'] / f['calculos']) if f['calculos'] else None
+                periodos.append(f)
+            def top(columna, tipo):
+                cur.execute(f"""SELECT COALESCE({columna}, 'Sin dato') AS nombre, COUNT(*) AS total FROM calculadora_usos
+                                WHERE tipo = %s AND fecha >= NOW() - INTERVAL '30 days'
+                                GROUP BY 1 ORDER BY 2 DESC LIMIT 8""", (tipo,))
+                return [dict(r) for r in cur.fetchall()]
+            cur.execute("SELECT MIN(fecha) AS desde FROM calculadora_usos")
+            desde = cur.fetchone()['desde']
+            return dict(periodos=periodos, sectores=top('sector', 'calculo'), tramos=top('tramo_ventas', 'calculo'),
+                        origenes=top('origen', 'visita'), desde=desde)
+    except Exception as e:
+        print(f"ERROR Resumen calculadora: {e}")
+        return None
+    finally:
+        if conn:
+            conn.close()
+
+
+@app.route('/calculadora/uso', methods=['POST'])
+def calculadora_uso():
+    """Recibe del navegador (sendBeacon) las visitas y los cálculos de la calculadora."""
+    datos = request.get_json(silent=True, force=True) or {}
+    tipo = datos.get('tipo')
+    if tipo in ('visita', 'calculo'):
+        sector = datos.get('sector') if tipo == 'calculo' else None
+        if sector is not None:
+            sectores_validos = {s['sector'] for s in calculadora.obtener_datos()[0]['sectores']}
+            sector = sector if sector in sectores_validos else None
+        if tipo == 'calculo' and sector is None:
+            return ('', 204)  # cálculo sin sector válido: no se cuenta
+        registrar_uso_calculadora(tipo, sector=sector, ventas=datos.get('ventas') if tipo == 'calculo' else None,
+                                  origen=datos.get('origen'))
+    return ('', 204)
+
+
 # --- RUTA DE VALORAR EMPRESA: calculadora por múltiplos + solicitud de valoración profesional ---
 @app.route('/valorar-empresa', methods=['GET', 'POST'])
 def valorar_empresa():
@@ -1124,6 +1228,8 @@ def valorar_empresa():
         if not nombre or not telefono or '@' not in email:
             flash('Por favor, completa nombre, teléfono y un email válido.', 'danger')
         elif procesar_solicitud('valoracion', 'Nueva solicitud de valoración de empresa', nombre, email, telefono, mensaje):
+            registrar_uso_calculadora('solicitud', sector=res['sector'] if mensaje else None,
+                                      ventas=request.form.get('calc_ventas') if mensaje else None)
             flash('¡Gracias! Hemos recibido tu solicitud de valoración. Te contactaremos en breve.', 'success')
             return redirect(url_for('valorar_empresa'))
         else:
@@ -1602,7 +1708,7 @@ def admin():
     empresas = cur.fetchall()
     cur.close()
     conn.close()
-    return render_template('admin.html', empresas=empresas, admin_token=token)
+    return render_template('admin.html', empresas=empresas, admin_token=token, uso_calc=resumen_uso_calculadora())
 
 
 # Ruta para CAMBIAR EL ESTADO (Activar/Desactivar) de un anuncio desde el panel de administración

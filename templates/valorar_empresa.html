@@ -191,6 +191,12 @@
     const eur = v => fEur.format(Math.round(v)) + ' €';
     const $ = id => document.getElementById(id);
 
+    // Contador anónimo de uso (sin datos personales): visitas, cálculos y desde qué enlace se entra
+    const uso = datos => { try { navigator.sendBeacon('{{ url_for('calculadora_uso') }}', new Blob([JSON.stringify(datos)], {type: 'application/json'})); } catch (e) {} };
+    let origen = 'directo';
+    try { origen = sessionStorage.getItem('calcOrigen') || 'directo'; sessionStorage.removeItem('calcOrigen'); } catch (e) {}
+    uso({tipo: 'visita', origen: origen});
+
     function num(txt) {  // acepta 1.234.567,89 / 1234567 / 1234567,5
         let s = (txt || '').replace(/[\s€ ]/g, '');
         if (!s) return null;
@@ -262,7 +268,12 @@
         $('hDeuda').value = Math.round(deuda); $('hCaja').value = Math.round(caja);
         $('leadCalcNota').classList.remove('d-none');
         if (typeof gtag === 'function') gtag('event', 'calcular_valoracion', {sector: s.sector});
+        uso({tipo: 'calculo', sector: s.sector, ventas: Math.round(ventas), origen: origen});
         if (window.innerWidth < 992) $('calcResultado').scrollIntoView({behavior: 'smooth'});
+    });
+
+    $('leadForm').addEventListener('submit', () => {
+        if (typeof gtag === 'function') gtag('event', 'solicitud_valoracion', {con_calculo: $('hSector').value ? 'si' : 'no', transport_type: 'beacon'});
     });
 })();
 </script>
