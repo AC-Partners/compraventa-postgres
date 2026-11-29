@@ -100,7 +100,7 @@
                 <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center">
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('index') }}">Inicio</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('publicar') }}">Vender mi negocio</a></li>
-                    <li class="nav-item mx-lg-1"><a class="nav-link nav-calc" href="{{ url_for('valorar_empresa') }}"><i class="bi bi-calculator me-1"></i>¿Cuánto vale mi negocio? <span class="badge bg-success ms-1">Gratis</span></a></li>
+                    <li class="nav-item mx-lg-1"><a class="nav-link nav-calc" href="{{ url_for('valorar_empresa') }}" data-calc-origen="menu"><i class="bi bi-calculator me-1"></i>¿Cuánto vale mi negocio? <span class="badge bg-success ms-1">Gratis</span></a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('contacto') }}">Contacto</a></li>
                     {# AÑADIR ENLACE AL BLOG #}
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('blog_list') }}">Blog</a></li>
@@ -157,5 +157,15 @@
     {# El bloque de scripts ahora solo es un placeholder para scripts específicos de las páginas hijas #}
     {% block scripts %}
     {% endblock %}
+    <script>
+    // Contador de la calculadora: recuerda desde qué enlace se entra y lo envía a Google Analytics
+    document.addEventListener('click', function (ev) {
+        var a = ev.target.closest && ev.target.closest('[data-calc-origen]');
+        if (!a) return;
+        var origen = a.getAttribute('data-calc-origen');
+        try { sessionStorage.setItem('calcOrigen', origen); } catch (e) {}
+        if (typeof gtag === 'function') gtag('event', 'clic_calculadora', {origen: origen, transport_type: 'beacon'});
+    });
+    </script>
 </body>
 </html>
