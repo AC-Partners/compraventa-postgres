@@ -16,9 +16,13 @@
     
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Pyme Market - Tu próximo negocio{% endblock %}</title>
+    <title>{% block title %}Pymemarket: negocios en venta y traspasos{% endblock %}</title>
 
-    {# Nuevo bloque para metadatos específicos de cada página #}
+    {# Descripción: cada plantilla rellena el bloque "description"; se reutiliza para Open Graph #}
+    {% if false %}{% block description %}{% endblock %}{% endif %}
+    {% set meta_description = self.description() | trim %}
+    {% if meta_description %}<meta name="description" content="{{ meta_description }}">{% endif %}
+    {# Bloque para otros metadatos específicos de cada página #}
     {% block meta_extra %}{% endblock %}
 
     {# SEO: canonical, robots y Open Graph #}
@@ -28,6 +32,7 @@
     <meta property="og:locale" content="es_ES">
     <meta property="og:type" content="{% block og_type %}website{% endblock %}">
     <meta property="og:title" content="{{ self.title() | trim }}">
+    {% if meta_description %}<meta property="og:description" content="{{ meta_description }}">{% endif %}
     <meta property="og:url" content="{{ canonical_url }}">
     <meta property="og:image" content="{% block og_image %}{{ site_url }}/static/pymemarket_logo_transparent.png{% endblock %}">
     <meta name="twitter:card" content="summary_large_image">
@@ -45,7 +50,8 @@
     {
       "@context": "https://schema.org",
       "@type": "Organization",
-      "name": "Pyme Market",
+      "name": "Pymemarket",
+      "alternateName": "Pyme Market",
       "url": "https://www.pymemarket.es/",
       "logo": "https://www.pymemarket.es/static/pymemarket_logo_transparent.png"
     }
@@ -54,7 +60,8 @@
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
-      "name": "Pyme Market",
+      "name": "Pymemarket",
+      "alternateName": "Pyme Market",
       "url": "https://www.pymemarket.es/"
     }
     </script>

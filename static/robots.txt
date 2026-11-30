@@ -4,6 +4,9 @@ Allow: /
 # Disallow specific paths
 # Excluye la ruta de administración, ya que es sensible y no debería ser indexada
 Disallow: /admin
+# Enlaces privados de edición de anuncios y contador interno de la calculadora
+Disallow: /editar/
+Disallow: /calculadora/
 # Si tuvieras otras rutas que no quieres que se indexen, añádelas aquí:
 # Disallow: /ruta-privada-o-en-construccion
 

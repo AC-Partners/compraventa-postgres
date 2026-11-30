@@ -434,13 +434,19 @@ def contar_empresas_por(campo):
             conn.close()
 
 
+# Parámetros del buscador de la portada: con ellos la página es un listado filtrado (noindex)
+PARAMETROS_FILTRO = ('actividad', 'sector', 'provincia', 'min_facturacion_slider', 'max_facturacion_slider', 'max_precio')
+# Sectores cajón de sastre: sin búsqueda propia, no se indexan ni van al sitemap
+SECTORES_NOINDEX = {'otros'}
+
+
 @app.route('/negocios-en-venta/<slug>')
 def listado_provincia(slug):
     provincia = provincia_por_slug(slug)
     if not provincia:
         return render_template('404.html'), 404
     seo = {
-        'title': f"Negocios en venta en {provincia} | Traspasos - Pyme Market",
+        'title': f"Negocios en venta en {provincia} y traspasos | Pymemarket",
         'description': f"Negocios en venta y traspasos en {provincia}. Consulta precio, facturación y contacta directamente con el vendedor en Pyme Market.",
         'h1': f"Negocios en venta en {provincia}",
         'intro': f"Negocios en venta y <strong>traspasos de negocios en {provincia}</strong>. ¿Tienes un negocio en {provincia}? Publica tu anuncio gratis o calcula cuánto vale.",
@@ -455,7 +461,7 @@ def listado_actividad(slug):
     if not actividad:
         return render_template('404.html'), 404
     seo = {
-        'title': f"{actividad} en venta | Traspaso de negocios - Pyme Market",
+        'title': f"Negocios de {actividad} en venta y traspaso | Pymemarket",
         'description': f"Negocios de {actividad.lower()} en venta y traspaso en España. Compara precio y facturación y contacta con el vendedor en Pyme Market.",
         'h1': f"Negocios de {actividad} en venta",
         'intro': f"Negocios y traspasos del sector <strong>{actividad}</strong> en toda España. ¿Quieres vender un negocio de {actividad.lower()}? Publica tu anuncio gratis o calcula cuánto vale.",
@@ -533,8 +539,10 @@ def index(seo=None, slug_provincia=None, slug_actividad=None):
     if slug_actividad:
         empresas = [e for e in empresas if slugify(e['actividad'] or '') == slug_actividad]
 
-    # Las URLs con filtros (?actividad=...) no deben indexarse; las páginas SEO sí, si tienen anuncios
-    noindex = bool(request.args) or (seo is not None and not empresas)
+    # Las URLs con filtros (?actividad=...) no deben indexarse; las páginas SEO sí, si tienen anuncios.
+    # Los parámetros de seguimiento (gclid, utm_*...) no cuentan: el canonical ya apunta a la URL limpia.
+    con_filtros = any(request.args.get(k) for k in PARAMETROS_FILTRO)
+    noindex = con_filtros or (seo is not None and not empresas) or slug_actividad in SECTORES_NOINDEX
 
     actividades_list = list(ACTIVIDADES_Y_SECTORES.keys())
     return render_template('index.html', empresas=empresas, actividades=actividades_list, sectores=[],
@@ -805,6 +813,15 @@ def detalle(empresa_id):
         empresa = dict(empresa_row) if empresa_row else None 
 
         if empresa is None:
+            # Anuncio vendido o retirado: se redirige al listado de su provincia (o a la portada)
+            # para no perder el posicionamiento ni los enlaces que tuviera la ficha.
+            cur.execute("SELECT ubicacion FROM empresas WHERE id = %s", (empresa_id,))
+            retirada = cur.fetchone()
+            if retirada:
+                slug_prov = slugify(retirada['ubicacion'] or '')
+                if provincia_por_slug(slug_prov):
+                    return redirect(url_for('listado_provincia', slug=slug_prov), code=301)
+                return redirect(url_for('index'), code=301)
             return render_template('404.html'), 404
 
         # Anuncios relacionados (misma actividad o provincia) para enlazado interno
@@ -838,7 +855,7 @@ def detalle(empresa_id):
         nombre_negocio = empresa.get('nombre', 'Negocio')
         ubicacion_negocio = empresa.get('ubicacion', 'España')
         
-        empresa['seo_title'] = f"Venta de {nombre_negocio} - {ubicacion_negocio} | Pyme Market"
+        empresa['seo_title'] = f"Venta de {nombre_negocio} - {ubicacion_negocio} | Pymemarket"
 
         # 🟢 CORRECCIÓN: Usar la plantilla correcta
         # Datos estructurados (schema.org Product + Offer) para resultados enriquecidos
@@ -1028,17 +1045,19 @@ def sitemap():
 
     # 2. URLs estáticas (las que no dependen de la BD)
     urls = [
-        {'loc': HOST_URL, 'lastmod': datetime.now().strftime('%Y-%m-%d'), 'changefreq': 'daily', 'priority': '1.0'},
-        {'loc': SITE_URL + url_for('publicar'), 'lastmod': datetime.now().strftime('%Y-%m-%d'), 'changefreq': 'weekly', 'priority': '0.8'},
-        {'loc': SITE_URL + url_for('valorar_empresa'), 'lastmod': datetime.now().strftime('%Y-%m-%d'), 'changefreq': 'monthly', 'priority': '0.8'},
-        {'loc': SITE_URL + url_for('blog_list'), 'lastmod': datetime.now().strftime('%Y-%m-%d'), 'changefreq': 'weekly', 'priority': '0.6'},
-        {'loc': SITE_URL + url_for('contacto'), 'lastmod': datetime.now().strftime('%Y-%m-%d'), 'changefreq': 'yearly', 'priority': '0.3'},
+        {'loc': HOST_URL, 'changefreq': 'daily', 'priority': '1.0'},
+        {'loc': SITE_URL + url_for('publicar'), 'changefreq': 'weekly', 'priority': '0.8'},
+        {'loc': SITE_URL + url_for('valorar_empresa'), 'changefreq': 'monthly', 'priority': '0.8'},
+        {'loc': SITE_URL + url_for('blog_list'), 'changefreq': 'weekly', 'priority': '0.6'},
+        {'loc': SITE_URL + url_for('contacto'), 'changefreq': 'yearly', 'priority': '0.3'},
     ]
     # Páginas de listado por provincia y actividad con anuncios activos
     for _, slug, _ in contar_empresas_por('ubicacion'):
-        urls.append({'loc': SITE_URL + url_for('listado_provincia', slug=slug), 'lastmod': datetime.now().strftime('%Y-%m-%d'), 'changefreq': 'weekly', 'priority': '0.8'})
+        urls.append({'loc': SITE_URL + url_for('listado_provincia', slug=slug), 'changefreq': 'weekly', 'priority': '0.8'})
     for _, slug, _ in contar_empresas_por('actividad'):
-        urls.append({'loc': SITE_URL + url_for('listado_actividad', slug=slug), 'lastmod': datetime.now().strftime('%Y-%m-%d'), 'changefreq': 'weekly', 'priority': '0.8'})
+        if slug in SECTORES_NOINDEX:
+            continue
+        urls.append({'loc': SITE_URL + url_for('listado_actividad', slug=slug), 'changefreq': 'weekly', 'priority': '0.8'})
 
     # 3. URLs dinámicas (las de los negocios)
     conn = None
@@ -1066,7 +1085,7 @@ def sitemap():
             })
 
         # Artículos del blog publicados
-        cur.execute(f"SELECT slug, COALESCE(publish_at, created_at) AS created_at FROM blog_posts WHERE {BLOG_VISIBLE_SQL} ORDER BY created_at DESC")
+        cur.execute(f"SELECT slug, GREATEST(COALESCE(publish_at, created_at), COALESCE(updated_at, created_at)) AS created_at FROM blog_posts WHERE {BLOG_VISIBLE_SQL} ORDER BY created_at DESC")
         for post in cur.fetchall():
             if post['slug'] in REDIRECCIONES_BLOG:
                 continue
@@ -1092,7 +1111,8 @@ def sitemap():
     for url_data in urls:
         xml_content += '    <url>\n'
         xml_content += f'        <loc>{url_data["loc"]}</loc>\n'
-        xml_content += f'        <lastmod>{url_data["lastmod"]}</lastmod>\n'
+        if url_data.get('lastmod'):
+            xml_content += f'        <lastmod>{url_data["lastmod"]}</lastmod>\n'
         xml_content += f'        <changefreq>{url_data["changefreq"]}</changefreq>\n'
         xml_content += f'        <priority>{url_data["priority"]}</priority>\n'
         xml_content += '    </url>\n'
@@ -1206,6 +1226,13 @@ def calculadora_uso():
 
 # --- RUTA DE VALORAR EMPRESA: calculadora por múltiplos + solicitud de valoración profesional ---
 @app.route('/valorar-empresa', methods=['GET', 'POST'])
+def valorar_empresa_antigua():
+    # URL antigua: "valorar empresa" es una búsqueda de AC Partners. 301 para GET y 308 para POST
+    # (conserva el envío del formulario si alguien tenía la página antigua abierta).
+    return redirect(url_for('valorar_empresa'), code=301 if request.method == 'GET' else 308)
+
+
+@app.route('/calculadora-valorar-negocio', methods=['GET', 'POST'])
 def valorar_empresa():
     datos_obs, _ = calculadora.obtener_datos()
     if request.method == 'POST':
@@ -1281,13 +1308,13 @@ REDIRECCIONES_BLOG = {
 RETITULAR_BLOG = {
     'valorar-mi-negocio-por-donde-empezar-antes-de-venderlo': {
         'title': 'Vender mi negocio: qué preparar antes de ponerlo en venta',
-        'seo_title': 'Vender mi negocio: qué preparar antes de venderlo | Pyme Market',
+        'seo_title': 'Vender mi negocio: qué preparar antes de venderlo | Pymemarket',
         'seo_description': 'Qué preparar antes de poner tu negocio en venta: números claros, documentos, local, un precio orientativo y un buen anuncio para atraer compradores.',
         'enlace': '<p>Si además quieres conocer cómo se valora un negocio con método antes de venderlo, AC Partners lo explica en <a href="https://acpartners.es/valorar-mi-negocio-por-donde-empezar-antes-de-venderlo/">por dónde empezar a valorar un negocio antes de venderlo</a>.</p>',
     },
     'como-justificar-precio-comprador-valorar-empresa-venta': {
         'title': 'Cómo negociar el precio de tu negocio con un comprador',
-        'seo_title': 'Cómo negociar el precio de tu negocio | Pyme Market',
+        'seo_title': 'Cómo negociar el precio de tu negocio | Pymemarket',
         'seo_description': 'Cómo negociar el precio de tu negocio con un comprador: qué datos enseñar, cómo defender tu cifra, qué concesiones hacer y errores que bajan el precio.',
         'enlace': '<p>Si vendes una empresa con más estructura y necesitas defender el precio con un informe, AC Partners explica <a href="https://acpartners.es/como-justificar-precio-comprador-valorar-empresa-venta/">cómo justificar el precio de una empresa ante un comprador</a>.</p>',
     },

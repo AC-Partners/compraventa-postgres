@@ -1,10 +1,8 @@
 {% extends 'base.html' %}
 
-{% block title %}{{ empresa.tipo_negocio or 'Negocio' }} en venta en {{ (empresa.ubicacion or 'España') | title }} | Pyme Market{% endblock %}
+{% block title %}{{ empresa.tipo_negocio or 'Negocio' }} en venta en {{ (empresa.ubicacion or 'España') | title }} | Pymemarket{% endblock %}
 
-{% block meta_extra %}
-    <meta name="description" content="Descubre este {{ empresa.tipo_negocio or 'negocio' }} de {{ empresa.actividad or 'diversas actividades' }} en {{ empresa.ubicacion or 'España' }}. Oportunidad de inversión con facturación de {{ empresa.facturacion | euro_format if empresa.facturacion is not none else 'N/D' }} y precio de venta de {{ empresa.precio_venta | euro_format if empresa.precio_venta is not none else 'N/D' }}. ¡Infórmate en Pyme Market!">
-{% endblock %}
+{% block description %}Descubre este {{ empresa.tipo_negocio or 'negocio' }} de {{ empresa.actividad or 'diversas actividades' }} en {{ empresa.ubicacion or 'España' }}. Oportunidad de inversión con facturación de {{ empresa.facturacion | euro_format if empresa.facturacion is not none else 'N/D' }} y precio de venta de {{ empresa.precio_venta | euro_format if empresa.precio_venta is not none else 'N/D' }}. ¡Infórmate en Pyme Market!{% endblock %}
 
 {% block og_image %}{{ empresa.display_imagen_url or (site_url ~ '/static/pymemarket_logo_transparent.png') }}{% endblock %}
 
