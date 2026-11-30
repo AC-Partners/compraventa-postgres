@@ -169,8 +169,19 @@
 </div>
 {% else %}
 <div class="alert alert-warning text-center" role="alert">
-    No se encontraron empresas disponibles.
+    No se encontraron negocios disponibles.
 </div>
+{% endif %}
+
+{% if seo and seo.bloque %}
+{% set precios = empresas | map(attribute='precio_venta') | select | select('gt', 1) | list %}
+<section class="mt-5 mb-4 listado-texto">
+    <h2 class="h3">{{ seo.bloque.titulo }}</h2>
+    {% if empresas %}
+    <p><strong>Ahora hay {{ empresas | length }} {{ 'negocio' if empresas | length == 1 else 'negocios' }} en venta {{ seo.lugar }} en Pymemarket</strong>{% if precios | length > 1 %}, con precios desde {{ precios | min | euro_format }} hasta {{ precios | max | euro_format }}{% endif %}.</p>
+    {% endif %}
+    {{ seo.bloque.texto | safe }}
+</section>
 {% endif %}
 
 <div class="card bg-light border-0 p-4 my-5 text-center">
