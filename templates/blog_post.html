@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ post.seo_title if post.seo_title else post.title }}{% endblock %}
+{% block title %}{{ (post.seo_title or post.title) | replace('Pyme Market', 'Pymemarket') }}{% endblock %}
 
 {% block description %}{{ post.seo_description if post.seo_description else post.content|striptags|truncate(155) }}{% endblock %}
 {% block robots %}{% if vista_previa %}<meta name="robots" content="noindex, nofollow">{% endif %}{% endblock %}

@@ -446,7 +446,7 @@ def listado_provincia(slug):
     if not provincia:
         return render_template('404.html'), 404
     seo = {
-        'title': f"Negocios en venta en {provincia} | Traspasos - Pyme Market",
+        'title': f"Negocios en venta en {provincia} y traspasos | Pymemarket",
         'description': f"Negocios en venta y traspasos en {provincia}. Consulta precio, facturación y contacta directamente con el vendedor en Pyme Market.",
         'h1': f"Negocios en venta en {provincia}",
         'intro': f"Negocios en venta y <strong>traspasos de negocios en {provincia}</strong>. ¿Tienes un negocio en {provincia}? Publica tu anuncio gratis o calcula cuánto vale.",
@@ -461,7 +461,7 @@ def listado_actividad(slug):
     if not actividad:
         return render_template('404.html'), 404
     seo = {
-        'title': f"{actividad} en venta | Traspaso de negocios - Pyme Market",
+        'title': f"Negocios de {actividad} en venta y traspaso | Pymemarket",
         'description': f"Negocios de {actividad.lower()} en venta y traspaso en España. Compara precio y facturación y contacta con el vendedor en Pyme Market.",
         'h1': f"Negocios de {actividad} en venta",
         'intro': f"Negocios y traspasos del sector <strong>{actividad}</strong> en toda España. ¿Quieres vender un negocio de {actividad.lower()}? Publica tu anuncio gratis o calcula cuánto vale.",
@@ -855,7 +855,7 @@ def detalle(empresa_id):
         nombre_negocio = empresa.get('nombre', 'Negocio')
         ubicacion_negocio = empresa.get('ubicacion', 'España')
         
-        empresa['seo_title'] = f"Venta de {nombre_negocio} - {ubicacion_negocio} | Pyme Market"
+        empresa['seo_title'] = f"Venta de {nombre_negocio} - {ubicacion_negocio} | Pymemarket"
 
         # 🟢 CORRECCIÓN: Usar la plantilla correcta
         # Datos estructurados (schema.org Product + Offer) para resultados enriquecidos
@@ -1226,6 +1226,13 @@ def calculadora_uso():
 
 # --- RUTA DE VALORAR EMPRESA: calculadora por múltiplos + solicitud de valoración profesional ---
 @app.route('/valorar-empresa', methods=['GET', 'POST'])
+def valorar_empresa_antigua():
+    # URL antigua: "valorar empresa" es una búsqueda de AC Partners. 301 para GET y 308 para POST
+    # (conserva el envío del formulario si alguien tenía la página antigua abierta).
+    return redirect(url_for('valorar_empresa'), code=301 if request.method == 'GET' else 308)
+
+
+@app.route('/calculadora-valorar-negocio', methods=['GET', 'POST'])
 def valorar_empresa():
     datos_obs, _ = calculadora.obtener_datos()
     if request.method == 'POST':
@@ -1301,13 +1308,13 @@ REDIRECCIONES_BLOG = {
 RETITULAR_BLOG = {
     'valorar-mi-negocio-por-donde-empezar-antes-de-venderlo': {
         'title': 'Vender mi negocio: qué preparar antes de ponerlo en venta',
-        'seo_title': 'Vender mi negocio: qué preparar antes de venderlo | Pyme Market',
+        'seo_title': 'Vender mi negocio: qué preparar antes de venderlo | Pymemarket',
         'seo_description': 'Qué preparar antes de poner tu negocio en venta: números claros, documentos, local, un precio orientativo y un buen anuncio para atraer compradores.',
         'enlace': '<p>Si además quieres conocer cómo se valora un negocio con método antes de venderlo, AC Partners lo explica en <a href="https://acpartners.es/valorar-mi-negocio-por-donde-empezar-antes-de-venderlo/">por dónde empezar a valorar un negocio antes de venderlo</a>.</p>',
     },
     'como-justificar-precio-comprador-valorar-empresa-venta': {
         'title': 'Cómo negociar el precio de tu negocio con un comprador',
-        'seo_title': 'Cómo negociar el precio de tu negocio | Pyme Market',
+        'seo_title': 'Cómo negociar el precio de tu negocio | Pymemarket',
         'seo_description': 'Cómo negociar el precio de tu negocio con un comprador: qué datos enseñar, cómo defender tu cifra, qué concesiones hacer y errores que bajan el precio.',
         'enlace': '<p>Si vendes una empresa con más estructura y necesitas defender el precio con un informe, AC Partners explica <a href="https://acpartners.es/como-justificar-precio-comprador-valorar-empresa-venta/">cómo justificar el precio de una empresa ante un comprador</a>.</p>',
     },
