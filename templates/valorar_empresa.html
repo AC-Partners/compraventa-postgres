@@ -112,7 +112,7 @@
                     </table>
                 </div>
                 <p class="calc-ayuda text-muted mb-0">
-                    Múltiplos de las cotizadas del sector en el Observatorio de múltiplos. El rango de valor usa los cuartiles; el valor central, la mediana.
+                    Múltiplos de empresas cotizadas del sector. El rango de valor usa los cuartiles; el valor central, la mediana.
                 </p>
             </div>
         </div>
@@ -125,7 +125,7 @@
         <div class="accordion-item">
             <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#m1">1. Múltiplos del sector</button></h3>
             <div id="m1" class="accordion-collapse collapse" data-bs-parent="#calcMetodo"><div class="accordion-body">
-                Usamos el <a href="{{ calc.url }}" target="_blank" rel="noopener">Observatorio de múltiplos de valoración por sector</a> de AC Partners:
+                Usamos múltiplos de valoración por sector de
                 {{ "{:,}".format(calc.empresas).replace(",", ".") }} empresas cotizadas europeas con capitalización superior a 100 M€, agrupadas en {{ calc.sectores|length }} sectores,
                 con datos de los últimos doce meses a {{ calc.fecha_datos[8:10] }}/{{ calc.fecha_datos[5:7] }}/{{ calc.fecha_datos[0:4] }}. Se toma la mediana y, para el rango, el primer y el tercer cuartil.
                 Se actualiza cada trimestre.
