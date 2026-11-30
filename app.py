@@ -15,6 +15,7 @@ from datetime import timedelta, datetime # Necesario para generar URLs firmadas 
 from decimal import Decimal, InvalidOperation
 from functools import wraps # Necesario para el decorador admin_required
 from slugify import slugify # Necesario para generar slugs amigables
+from contenido_listados import TEXTOS_PROVINCIA, TEXTOS_SECTOR  # Textos propios de los listados SEO
 import calculadora # Calculadora de valoración por múltiplos (Observatorio AC Partners)
 
 # IMPORTACIONES PARA GOOGLE CLOUD STORAGE
@@ -451,6 +452,8 @@ def listado_provincia(slug):
         'h1': f"Negocios en venta en {provincia}",
         'intro': f"Negocios en venta y <strong>traspasos de negocios en {provincia}</strong>. ¿Tienes un negocio en {provincia}? Publica tu anuncio gratis o calcula cuánto vale.",
         'breadcrumb': provincia,
+        'bloque': TEXTOS_PROVINCIA.get(slug),
+        'lugar': f'en {provincia}',
     }
     return index(seo=seo, slug_provincia=slug)
 
@@ -466,6 +469,8 @@ def listado_actividad(slug):
         'h1': f"Negocios de {actividad} en venta",
         'intro': f"Negocios y traspasos del sector <strong>{actividad}</strong> en toda España. ¿Quieres vender un negocio de {actividad.lower()}? Publica tu anuncio gratis o calcula cuánto vale.",
         'breadcrumb': actividad,
+        'bloque': TEXTOS_SECTOR.get(slug),
+        'lugar': f'de {actividad.lower()}',
     }
     return index(seo=seo, slug_actividad=slug)
 
