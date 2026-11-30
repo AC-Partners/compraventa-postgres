@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}Quiénes somos | Pymemarket{% endblock %}
+
+{% block description %}Pymemarket es un portal gratuito para comprar, vender y traspasar negocios en España, impulsado por el equipo de AC Partners. Cómo funciona y quién está detrás.{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{{ {
+  "@context": "https://schema.org",
+  "@type": "AboutPage",
+  "name": "Quiénes somos",
+  "url": canonical_url,
+  "about": {
+    "@type": "Organization",
+    "name": "Pymemarket",
+    "url": site_url ~ "/",
+    "parentOrganization": {"@type": "Organization", "name": "AC Partners", "url": "https://acpartners.es/"}
+  }
+} | tojson }}
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="container my-5" style="max-width: 820px;">
+    <h1 class="mb-4 text-primary">Quiénes somos</h1>
+
+    <p class="lead">Pymemarket es un portal para comprar, vender y traspasar negocios en España. Publicar un anuncio es gratis y cualquier persona puede buscar negocios en venta por provincia o por sector.</p>
+
+    <h2 class="h4 mt-5">Quién está detrás</h2>
+    <p>Pymemarket está impulsado por el equipo de <a href="https://acpartners.es/">AC Partners, firma de valoración y compraventa de empresas</a>. Esa experiencia en operaciones reales es la que hay detrás de cómo funciona el portal: qué datos pedimos en cada anuncio, cómo protegemos al vendedor y qué herramientas ofrecemos para fijar un precio razonable.</p>
+
+    <h2 class="h4 mt-5">Cómo funciona</h2>
+    <ul>
+        <li><strong>Anuncios gratuitos.</strong> El vendedor <a href="{{ url_for('publicar') }}">publica su negocio</a> con los datos principales: actividad, ubicación, facturación, resultado y precio.</li>
+        <li><strong>Contacto discreto.</strong> Las consultas de los interesados llegan a nuestro equipo, no directamente al anunciante. Así el vendedor no expone su identidad hasta que lo decide.</li>
+        <li><strong>Precio orientativo.</strong> Nuestra <a href="{{ url_for('valorar_empresa') }}">calculadora para valorar tu negocio</a> da una cifra de referencia a partir de las ventas y el beneficio.</li>
+        <li><strong>Guías prácticas.</strong> En el <a href="{{ url_for('blog_list') }}">blog</a> explicamos cómo vender, comprar o traspasar un negocio paso a paso.</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Datos de mercado</h2>
+    <p>Para quien quiera ir más allá de una cifra orientativa, AC Partners publica un <a href="https://acpartners.es/multiplos-valoracion-sector/">informe trimestral de múltiplos de valoración por sector</a>, elaborado con datos de empresas cotizadas europeas.</p>
+
+    <h2 class="h4 mt-5">Contacto</h2>
+    <p>¿Tienes dudas sobre un anuncio o sobre cómo vender tu negocio? <a href="{{ url_for('contacto') }}">Escríbenos</a> y te respondemos.</p>
+</div>
+{% endblock %}

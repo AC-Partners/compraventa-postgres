@@ -1055,6 +1055,7 @@ def sitemap():
         {'loc': SITE_URL + url_for('valorar_empresa'), 'changefreq': 'monthly', 'priority': '0.8'},
         {'loc': SITE_URL + url_for('blog_list'), 'changefreq': 'weekly', 'priority': '0.6'},
         {'loc': SITE_URL + url_for('contacto'), 'changefreq': 'yearly', 'priority': '0.3'},
+        {'loc': SITE_URL + url_for('quienes_somos'), 'changefreq': 'yearly', 'priority': '0.4'},
     ]
     # Páginas de listado por provincia y actividad con anuncios activos
     for _, slug, _ in contar_empresas_por('ubicacion'):
@@ -1326,6 +1327,35 @@ RETITULAR_BLOG = {
 }
 
 
+# Enlace contextual al Observatorio de AC Partners en artículos de precio que aún no enlazan a AC Partners
+# (máximo un enlace a AC Partners por artículo). Se añade una sola vez, con copia previa.
+ENLACES_OBSERVATORIO_BLOG = {
+    '5-errores-al-valorar-negocio': '<p>Si quieres ver cuánto pagan los inversores en cada sector, AC Partners publica cada trimestre un '
+                                    '<a href="https://acpartners.es/multiplos-valoracion-sector/">observatorio de múltiplos de valoración por sector</a> '
+                                    'con datos de empresas cotizadas europeas.</p>',
+}
+
+
+def enlazar_observatorio_blog(cur):
+    cur.execute("SELECT 1 FROM blog_migraciones WHERE nombre = 'observatorio-2026-11-30'")
+    if cur.fetchone():
+        return
+    cur.execute("CREATE TABLE IF NOT EXISTS blog_posts_copia AS SELECT * FROM blog_posts WHERE FALSE")
+    cur.execute("ALTER TABLE blog_posts_copia ADD COLUMN IF NOT EXISTS copiado_en TIMESTAMPTZ DEFAULT NOW()")
+    cur.execute("ALTER TABLE blog_posts_copia ADD COLUMN IF NOT EXISTS motivo TEXT")
+    cur.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'blog_posts' ORDER BY ordinal_position")
+    columnas = ', '.join(c[0] for c in cur.fetchall())
+    for slug, parrafo in ENLACES_OBSERVATORIO_BLOG.items():
+        cur.execute("SELECT id, content FROM blog_posts WHERE slug = %s", (slug,))
+        fila = cur.fetchone()
+        if not fila or 'acpartners.es' in (fila[1] or ''):
+            continue
+        cur.execute(f"INSERT INTO blog_posts_copia ({columnas}, motivo) SELECT {columnas}, 'observatorio-2026-11-30' FROM blog_posts WHERE id = %s", (fila[0],))
+        cur.execute("UPDATE blog_posts SET content = %s, updated_at = NOW() WHERE id = %s", ((fila[1] or '').rstrip() + '\n' + parrafo, fila[0]))
+        print(f"INFO Blog: enlace al Observatorio añadido en {slug}.")
+    cur.execute("INSERT INTO blog_migraciones (nombre) VALUES ('observatorio-2026-11-30')")
+
+
 def retitular_blog_antiguo(cur):
     """Cambia una sola vez los títulos de los artículos antiguos, guardando antes una copia completa."""
     import html as _html
@@ -1377,6 +1407,7 @@ def preparar_blog():
             cur.execute("SAVEPOINT retitular")
             try:
                 retitular_blog_antiguo(cur)
+                enlazar_observatorio_blog(cur)
                 cur.execute("RELEASE SAVEPOINT retitular")
             except Exception as e:
                 cur.execute("ROLLBACK TO SAVEPOINT retitular")
@@ -1675,6 +1706,11 @@ def admin_blog_delete(post_id):
 # FIN DE LAS RUTAS DE ADMINISTRACIÓN DEL BLOG
 # -------------------------------------------------------------
     
+@app.route('/quienes-somos')
+def quienes_somos():
+    return render_template('quienes_somos.html')
+
+
 @app.route('/politica-cookies')
 def politica_cookies():
     """Ruta para la Política de Cookies."""

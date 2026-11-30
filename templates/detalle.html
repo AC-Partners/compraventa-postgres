@@ -116,11 +116,18 @@
             
         </div>
     </div>
+    {% if empresa.facturacion is not none and empresa.facturacion >= 1000000 %}
+    <div class="border rounded p-3 mt-4 small">
+        <strong>¿Vas a comprar una empresa de este tamaño?</strong>
+        Con una facturación de {{ empresa.facturacion | euro_format }}, conviene revisar las cuentas, los contratos y el precio con
+        <a href="https://acpartners.es/service/venta-empresas/" target="_blank" rel="noopener">asesoramiento profesional en la compra de empresas</a>.
+    </div>
+    {% endif %}
     <div class="card bg-light border-0 p-4 mt-5">
         <div class="row align-items-center">
             <div class="col-md-8">
                 <h2 class="h5 mb-1">¿Tienes un negocio{% if actividad_canonica %} de {{ actividad_canonica | lower }}{% endif %} y piensas venderlo?</h2>
-                <p class="mb-0">Descubre cuánto vale con una valoración profesional o publica tu anuncio gratis.</p>
+                <p class="mb-0">Calcula gratis cuánto vale con nuestra calculadora o publica tu anuncio gratis.</p>
             </div>
             <div class="col-md-4 text-md-end mt-3 mt-md-0">
                 <a href="{{ url_for('valorar_empresa') }}" class="btn btn-primary mb-2" data-calc-origen="anuncio">¿Cuánto vale mi negocio?</a>
