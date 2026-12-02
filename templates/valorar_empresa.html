@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Calculadora: ¿cuánto vale mi negocio? | Pymemarket{% endblock %}
+{% block title %}Calculadora para valorar tu negocio gratis | Pymemarket{% endblock %}
 
 {% block description %}¿Cuánto vale tu negocio? Calcula gratis un valor de referencia con los múltiplos de mercado de tu sector y descubre qué precio pedir si quieres venderlo o traspasarlo.{% endblock %}
 
@@ -17,6 +17,54 @@
   "isAccessibleForFree": true,
   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
   "provider": {"@type": "Organization", "name": "Pyme Market", "url": "{{ site_url }}/"}
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "¿La calculadora es gratis?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Sí. Es gratuita, no pide registro y no guarda tus cifras. Solo si rellenas el formulario de contacto adjuntamos los datos que has introducido para poder ayudarte."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "¿Qué fiabilidad tiene el resultado?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Es un valor de referencia: aplica a tu negocio los múltiplos a los que cotizan las empresas de tu sector, sin ajustes. Sirve para saber en qué orden de magnitud estás, no para fijar un precio cerrado. Un negocio que no cotiza en bolsa suele valer menos que esa referencia, por su tamaño y porque es más difícil de vender."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "¿Sirve para calcular el precio de un traspaso?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Sí, como punto de partida. En un traspaso se vende el negocio en funcionamiento (clientela, instalaciones, licencias y, a veces, el contrato del local), así que la cifra que más te interesa es el valor del negocio antes de deudas. A partir de ahí, el precio final depende de lo que se incluya y de la negociación."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "¿Y si mi negocio tiene el EBITDA negativo o no lo conozco?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Si el EBITDA es negativo, la calculadora usa solo las ventas. Si no lo conoces, pídeselo a tu gestor: es el resultado de explotación de tu cuenta de resultados más las amortizaciones."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "¿Qué hago después de conocer el valor?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Si quieres vender o traspasar, puedes publicar tu anuncio gratis en Pymemarket con un precio realista. Si prefieres una valoración ajustada a tu caso, rellena el formulario de esta página y te contactamos."
+   }
+  }
+ ]
 }
 </script>
 {% endblock %}
@@ -178,6 +226,77 @@
         </div>
     </form>
 </div>
+
+<section class="card p-4 shadow-sm mt-4 calc-guia" aria-labelledby="guiaTitulo">
+    <h2 id="guiaTitulo" class="h4 text-primary">Cómo valorar tu negocio con la calculadora</h2>
+    <p>Para saber cuánto vale un negocio, lo más habitual es mirar cuánto paga el mercado por empresas parecidas. La calculadora hace justo eso: toma el sector que eliges y aplica a tus cifras los <strong>múltiplos a los que cotizan las empresas de ese sector</strong>. En un minuto tienes una cifra de referencia para decidir qué precio pedir si quieres vender o traspasar.</p>
+    <ol>
+        <li><strong>Elige el sector</strong> más parecido a tu actividad. Cada sector tiene su propio múltiplo: no vale lo mismo un restaurante que una empresa de software.</li>
+        <li><strong>Introduce las cifras del último año</strong>: ventas, EBITDA y, si quieres, beneficio, deuda financiera y caja. Las encuentras en tu cuenta de resultados y en tu balance.</li>
+        <li><strong>Pulsa «Calcular valor»</strong>. Verás un valor central y un rango, el que va del primer al tercer cuartil de las empresas del sector.</li>
+    </ol>
+
+    <h2 class="h4 text-primary mt-4">Múltiplos por sector que usa la calculadora</h2>
+    <p>Son los múltiplos medianos de las cotizadas europeas de cada sector. El EV/EBITDA indica cuántas veces su resultado de explotación paga el mercado por una empresa; el EV/Ventas, cuántas veces su facturación.</p>
+    <div class="table-responsive">
+        <table class="table table-sm calc-tabla align-middle">
+            <thead><tr><th scope="col">Sector</th><th scope="col" class="text-end">EV/EBITDA (mediana)</th><th scope="col" class="text-end">Rango central</th><th scope="col" class="text-end">EV/Ventas</th></tr></thead>
+            <tbody>
+            {% for s in calc.sectores if s.ev_ebitda_mediana %}
+                <tr>
+                    <td>{{ s.sector }}</td>
+                    <td class="text-end">{{ "%.1f"|format(s.ev_ebitda_mediana)|replace(".", ",") }}x</td>
+                    <td class="text-end">{% if s.ev_ebitda_p25 and s.ev_ebitda_p75 %}{{ "%.1f"|format(s.ev_ebitda_p25)|replace(".", ",") }}x – {{ "%.1f"|format(s.ev_ebitda_p75)|replace(".", ",") }}x{% endif %}</td>
+                    <td class="text-end">{% if s.ev_ventas_mediana %}{{ "%.1f"|format(s.ev_ventas_mediana)|replace(".", ",") }}x{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="calc-ayuda text-muted">Datos a {{ calc.fecha_datos[8:10] }}/{{ calc.fecha_datos[5:7] }}/{{ calc.fecha_datos[0:4] }}. Fuente: <a href="https://acpartners.es/multiplos-valoracion-sector/">Observatorio de múltiplos de AC Partners</a>, que se actualiza cada trimestre.</p>
+
+    <h2 class="h4 text-primary mt-4">Ejemplo: cuánto vale un negocio con 120.000 € de EBITDA</h2>
+    <p><em>Ejemplo ilustrativo, con cifras redondas.</em> Una empresa de servicios gana 120.000 € de EBITDA al año, debe 200.000 € al banco y tiene 50.000 € en caja.</p>
+    <ul>
+        <li>Si el múltiplo de su sector fuera de 8 veces el EBITDA, el <strong>valor del negocio</strong> sería de 120.000 × 8 = 960.000 €.</li>
+        <li>Restando la deuda y sumando la caja, el <strong>valor de las participaciones</strong> quedaría en 960.000 − 200.000 + 50.000 = 810.000 €.</li>
+    </ul>
+    <p>Esa es la referencia de mercado. Como el negocio no cotiza en bolsa, es más pequeño y depende más de su dueño, un comprador normalmente pagará menos. Cuánto menos depende de cada caso.</p>
+
+    <h2 class="h4 text-primary mt-4">Valor de referencia, precio de venta y traspaso</h2>
+    <p>El resultado de la calculadora no es todavía el precio de venta. Para llegar a él influyen otras cosas:</p>
+    <ul>
+        <li><strong>Qué vendes</strong>: toda la sociedad (participaciones) o solo el negocio en un traspaso, con o sin el local.</li>
+        <li><strong>Cuánto depende de ti</strong>: si los clientes y proveedores tratan solo contigo, el comprador asume más riesgo y pagará menos.</li>
+        <li><strong>Cómo de estables son las cifras</strong>: unas ventas que crecen y unos márgenes constantes valen más que un buen año aislado.</li>
+        <li><strong>La forma de pago</strong>: aplazar una parte del precio puede ayudarte a cerrar la venta antes.</li>
+    </ul>
+    <p>Cuando tengas una cifra razonable, puedes <a href="{{ url_for('publicar') }}">publicar tu anuncio gratis en Pymemarket</a> o pedirnos que ajustemos la valoración a tu caso.</p>
+
+    <h2 class="h4 text-primary mt-4">Preguntas frecuentes</h2>
+    <div class="calc-faq">
+        <details class="border-bottom py-3">
+            <summary class="fw-semibold">¿La calculadora es gratis?</summary>
+            <p class="mt-2 mb-0 text-muted">Sí. Es gratuita, no pide registro y no guarda tus cifras. Solo si rellenas el formulario de contacto adjuntamos los datos que has introducido para poder ayudarte.</p>
+        </details>
+        <details class="border-bottom py-3">
+            <summary class="fw-semibold">¿Qué fiabilidad tiene el resultado?</summary>
+            <p class="mt-2 mb-0 text-muted">Es un valor de referencia: aplica a tu negocio los múltiplos a los que cotizan las empresas de tu sector, sin ajustes. Sirve para saber en qué orden de magnitud estás, no para fijar un precio cerrado. Un negocio que no cotiza en bolsa suele valer menos que esa referencia, por su tamaño y porque es más difícil de vender.</p>
+        </details>
+        <details class="border-bottom py-3">
+            <summary class="fw-semibold">¿Sirve para calcular el precio de un traspaso?</summary>
+            <p class="mt-2 mb-0 text-muted">Sí, como punto de partida. En un traspaso se vende el negocio en funcionamiento (clientela, instalaciones, licencias y, a veces, el contrato del local), así que la cifra que más te interesa es el valor del negocio antes de deudas. A partir de ahí, el precio final depende de lo que se incluya y de la negociación.</p>
+        </details>
+        <details class="border-bottom py-3">
+            <summary class="fw-semibold">¿Y si mi negocio tiene el EBITDA negativo o no lo conozco?</summary>
+            <p class="mt-2 mb-0 text-muted">Si el EBITDA es negativo, la calculadora usa solo las ventas. Si no lo conoces, pídeselo a tu gestor: es el resultado de explotación de tu cuenta de resultados más las amortizaciones.</p>
+        </details>
+        <details class="border-bottom py-3">
+            <summary class="fw-semibold">¿Qué hago después de conocer el valor?</summary>
+            <p class="mt-2 mb-0 text-muted">Si quieres vender o traspasar, puedes publicar tu anuncio gratis en Pymemarket con un precio realista. Si prefieres una valoración ajustada a tu caso, rellena el formulario de esta página y te contactamos.</p>
+        </details>
+    </div>
+</section>
 
 <script id="calcDatos" type="application/json">{{ calc|tojson }}</script>
 <script>
