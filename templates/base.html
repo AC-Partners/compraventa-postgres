@@ -27,6 +27,7 @@
 
     {# SEO: canonical, robots y Open Graph #}
     {% block canonical %}<link rel="canonical" href="{{ canonical_url }}">{% endblock %}
+    <link rel="alternate" type="application/rss+xml" title="Blog de Pymemarket" href="{{ site_url }}/blog/feed.xml">
     {% block robots %}{% endblock %}
     <meta property="og:site_name" content="Pymemarket">
     <meta property="og:locale" content="es_ES">

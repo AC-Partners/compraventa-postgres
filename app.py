@@ -1541,6 +1541,65 @@ def blog_list():
     return render_template('blog_list.html', posts=posts)
 
 
+# Hashtags que se añaden al final de la descripción en el feed RSS (solo en el feed:
+# no cambian la meta description de la web). LinkedIn usa esa descripción al publicar.
+HASHTAGS_FEED_BLOG = "#Traspasos #VenderMiNegocio #CompraventaDeNegocios"
+
+
+# 1b. FEED RSS DEL BLOG (para publicar automáticamente en LinkedIn)
+@app.route('/blog/feed.xml')
+def blog_feed():
+    from xml.sax.saxutils import escape as xml_escape
+    from email.utils import format_datetime
+    conn = get_db_connection()
+    cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
+    cur.execute(f"""SELECT title, slug, content, seo_description, featured_image_url,
+                           COALESCE(publish_at, created_at) AS fecha
+                    FROM blog_posts WHERE {BLOG_VISIBLE_SQL}
+                    ORDER BY COALESCE(publish_at, created_at) DESC LIMIT 20""")
+    posts = [p for p in cur.fetchall() if p['slug'] not in REDIRECCIONES_BLOG]
+    cur.close()
+    conn.close()
+
+    def resumen(p):
+        texto = (p['seo_description'] or '').strip()
+        if not texto:
+            texto = re.sub(r'<[^>]+>', ' ', p['content'] or '')
+            texto = re.sub(r'\s+', ' ', texto).strip()
+            if len(texto) > 155:
+                texto = texto[:155].rsplit(' ', 1)[0] + '…'
+        return f"{texto}\n\n{HASHTAGS_FEED_BLOG}"
+
+    items = []
+    for p in posts:
+        url = f"{SITE_URL}/blog/{p['slug']}"
+        fecha = format_datetime(p['fecha']) if p['fecha'] and p['fecha'].tzinfo else ''
+        imagen = ''
+        if p['featured_image_url']:
+            imagen = f'\n      <enclosure url="{xml_escape(p["featured_image_url"], {chr(34): "&quot;"})}" type="image/jpeg" length="0"/>'
+        items.append(f"""    <item>
+      <title>{xml_escape(p['title'] or '')}</title>
+      <link>{url}</link>
+      <guid isPermaLink="true">{url}</guid>
+      <pubDate>{fecha}</pubDate>
+      <description>{xml_escape(resumen(p))}</description>{imagen}
+    </item>""")
+
+    xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Blog de Pymemarket</title>
+    <link>{SITE_URL}/blog</link>
+    <atom:link href="{SITE_URL}/blog/feed.xml" rel="self" type="application/rss+xml"/>
+    <description>Guías para vender, comprar o traspasar un negocio en España.</description>
+    <language>es-ES</language>
+{chr(10).join(items)}
+  </channel>
+</rss>
+"""
+    return Response(xml, mimetype='application/rss+xml')
+
+
 # 2. RUTA PÚBLICA PARA EL DETALLE DEL POST DEL BLOG (blog_post.html)
 # Con ?admin_token=... se puede ver la vista previa de un artículo en borrador o programado.
 @app.route('/blog/<slug>')
