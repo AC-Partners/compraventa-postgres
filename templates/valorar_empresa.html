@@ -1,15 +1,15 @@
 {% extends 'base.html' %}
 
-{% block title %}Calculadora para valorar tu negocio gratis | Pymemarket{% endblock %}
+{% block title %}Calculadora del valor de una empresa, gratis | Pymemarket{% endblock %}
 
-{% block description %}¿Cuánto vale tu negocio? Calcula gratis un valor de referencia con los múltiplos de mercado de tu sector y descubre qué precio pedir si quieres venderlo o traspasarlo.{% endblock %}
+{% block description %}Calcula gratis el valor de referencia de tu empresa o negocio con los múltiplos de su sector. Sin registro y en un minuto. Útil para fijar precio de venta o traspaso.{% endblock %}
 
 {% block structured_data %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "WebApplication",
-  "name": "Calculadora: ¿cuánto vale mi negocio?",
+  "name": "Calculadora del valor de una empresa",
   "url": "{{ canonical_url }}",
   "applicationCategory": "FinanceApplication",
   "operatingSystem": "Web",
@@ -58,6 +58,14 @@
   },
   {
    "@type": "Question",
+   "name": "¿En qué se diferencia de una valoración profesional?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "La calculadora aplica a tus cifras los múltiplos de las cotizadas de tu sector, sin ajustes. Una valoración profesional analiza tu empresa a fondo (cuentas normalizadas, previsiones, riesgos) y se documenta en un informe. Si quieres entender cómo se hace, AC Partners lo explica en su guía de valoración de empresas."
+   }
+  },
+  {
+   "@type": "Question",
    "name": "¿Qué hago después de conocer el valor?",
    "acceptedAnswer": {
     "@type": "Answer",
@@ -77,9 +85,9 @@
     .calc-ayuda { font-size: .875rem; }
 </style>
 
-<h1 class="mb-3 text-center text-primary">¿Cuánto vale mi negocio? Calculadora gratuita</h1>
+<h1 class="mb-3 text-center text-primary">Calculadora del valor de una empresa o negocio</h1>
 <p class="text-center lead text-muted mx-auto" style="max-width: 760px;">
-    Obtén en un minuto un <strong>valor de referencia de tu negocio</strong> con los múltiplos a los que cotizan las empresas de tu sector, y descubre qué precio pedir si quieres venderlo o traspasarlo.
+    Calcula en un minuto el <strong>valor de referencia de tu empresa o negocio</strong> con los múltiplos a los que cotizan las empresas de tu sector, y descubre qué precio pedir si quieres venderlo o traspasarlo.
     Después, nuestros expertos pueden <strong>ajustarlo a tu caso particular</strong>.
 </p>
 
@@ -196,10 +204,10 @@
 </div>
 
 <div class="card p-4 shadow-sm mx-auto mt-4" style="max-width: 600px;" id="solicitar">
-    <h2 class="h4 text-center text-primary">¿Quieres una valoración profesional?</h2>
+    <h2 class="h4 text-center text-primary">¿Necesitas una valoración profesional?</h2>
     <p class="text-center text-muted">
-        El resultado de la calculadora es una referencia. Nuestros <strong>expertos</strong> lo <strong>ajustan a tu caso particular</strong> con una valoración completa
-        por descuento de flujos de caja, para que no infravalores tu pyme. Te contactamos gratuitamente para informarte:
+        La calculadora da una referencia. Si necesitas una cifra para negociar, para un socio o para un banco, la valoración la hacen los economistas de
+        <a href="https://acpartners.es/service/valoracion-de-empresas/">AC Partners</a>, especialistas en valoración de empresas. Déjanos tus datos y te contactan sin compromiso:
     </p>
     <form method="POST" action="{{ url_for('valorar_empresa') }}" id="leadForm">
         <input type="hidden" name="calc_sector" id="hSector">
@@ -228,7 +236,7 @@
 </div>
 
 <section class="card p-4 shadow-sm mt-4 calc-guia" aria-labelledby="guiaTitulo">
-    <h2 id="guiaTitulo" class="h4 text-primary">Cómo valorar tu negocio con la calculadora</h2>
+    <h2 id="guiaTitulo" class="h4 text-primary">Cómo funciona la calculadora del valor de una empresa</h2>
     <p>Para saber cuánto vale un negocio, lo más habitual es mirar cuánto paga el mercado por empresas parecidas. La calculadora hace justo eso: toma el sector que eliges y aplica a tus cifras los <strong>múltiplos a los que cotizan las empresas de ese sector</strong>. En un minuto tienes una cifra de referencia para decidir qué precio pedir si quieres vender o traspasar.</p>
     <ol>
         <li><strong>Elige el sector</strong> más parecido a tu actividad. Cada sector tiene su propio múltiplo: no vale lo mismo un restaurante que una empresa de software.</li>
@@ -290,6 +298,10 @@
         <details class="border-bottom py-3">
             <summary class="fw-semibold">¿Y si mi negocio tiene el EBITDA negativo o no lo conozco?</summary>
             <p class="mt-2 mb-0 text-muted">Si el EBITDA es negativo, la calculadora usa solo las ventas. Si no lo conoces, pídeselo a tu gestor: es el resultado de explotación de tu cuenta de resultados más las amortizaciones.</p>
+        </details>
+        <details class="border-bottom py-3">
+            <summary class="fw-semibold">¿En qué se diferencia de una valoración profesional?</summary>
+            <p class="mt-2 mb-0 text-muted">La calculadora aplica a tus cifras los múltiplos de las cotizadas de tu sector, sin ajustes. Una valoración profesional analiza tu empresa a fondo (cuentas normalizadas, previsiones, riesgos) y se documenta en un informe. Si quieres entender cómo se hace, AC Partners lo explica en su <a href="https://acpartners.es/valoracion-de-empresas-guia-tecnica/">guía de valoración de empresas</a>.</p>
         </details>
         <details class="border-bottom py-3">
             <summary class="fw-semibold">¿Qué hago después de conocer el valor?</summary>
