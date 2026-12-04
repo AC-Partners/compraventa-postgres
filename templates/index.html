@@ -6,14 +6,14 @@
 
 {% block structured_data %}
 {% if seo %}
+{% set migas = [{"@type": "ListItem", "position": 1, "name": "Inicio", "item": site_url ~ "/"}] %}
+{% if seo.breadcrumb_padre %}{% set _ = migas.append({"@type": "ListItem", "position": 2, "name": seo.breadcrumb_padre.nombre, "item": site_url ~ seo.breadcrumb_padre.url}) %}{% endif %}
+{% set _ = migas.append({"@type": "ListItem", "position": migas | length + 1, "name": seo.breadcrumb, "item": canonical_url}) %}
 <script type="application/ld+json">
 {{ {
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
-  "itemListElement": [
-    {"@type": "ListItem", "position": 1, "name": "Inicio", "item": site_url ~ "/"},
-    {"@type": "ListItem", "position": 2, "name": seo.breadcrumb, "item": canonical_url}
-  ]
+  "itemListElement": migas
 } | tojson }}
 </script>
 {% endif %}
@@ -37,6 +37,7 @@
 <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Inicio</a></li>
+        {% if seo.breadcrumb_padre %}<li class="breadcrumb-item"><a href="{{ seo.breadcrumb_padre.url }}">{{ seo.breadcrumb_padre.nombre }}</a></li>{% endif %}
         <li class="breadcrumb-item active" aria-current="page">{{ seo.breadcrumb }}</li>
     </ol>
 </nav>
@@ -167,6 +168,9 @@
         </div>
     {% endfor %}
 </div>
+{% if seo and seo.ver_todos %}
+<p class="text-center mt-4"><a href="{{ url_for('index') }}" class="btn btn-outline-primary">Ver todos los traspasos y negocios en venta ({{ seo.total }})</a></p>
+{% endif %}
 {% else %}
 <div class="alert alert-warning text-center" role="alert">
     No se encontraron negocios disponibles.
@@ -177,8 +181,9 @@
 {% set precios = empresas | map(attribute='precio_venta') | select | select('gt', 1) | list %}
 <section class="mt-5 mb-4 listado-texto">
     <h2 class="h3">{{ seo.bloque.titulo }}</h2>
+    {% set total_anuncios = seo.total if seo.total is defined else empresas | length %}
     {% if empresas %}
-    <p><strong>Ahora hay {{ empresas | length }} {{ 'negocio' if empresas | length == 1 else 'negocios' }} en venta {{ seo.lugar }} en Pymemarket</strong>{% if precios | length > 1 %}, con precios desde {{ precios | min | euro_format }} hasta {{ precios | max | euro_format }}{% endif %}.</p>
+    <p><strong>Ahora hay {{ total_anuncios }} {{ 'negocio' if total_anuncios == 1 else 'negocios' }} {{ 'en venta ' if not seo.ver_todos }}{{ seo.lugar }} en Pymemarket</strong>{% if precios | length > 1 and not seo.ver_todos %}, con precios desde {{ precios | min | euro_format }} hasta {{ precios | max | euro_format }}{% endif %}.</p>
     {% endif %}
     {{ seo.bloque.texto | safe }}
 </section>
@@ -194,10 +199,17 @@
     <p class="small text-muted mt-3 mb-0">¿Prefieres que un profesional lleve la venta? <a href="https://acpartners.es/service/venta-empresas/">Intermediación en la compraventa de empresas con AC Partners</a>.</p>
 </div>
 
-{% if enlaces_provincias or enlaces_actividades %}
+{% if enlaces_provincias or enlaces_actividades or enlaces_traspasos %}
 <section class="mt-5">
+    <h2 class="h5">Traspasos por actividad</h2>
+    <ul class="list-inline">
+        <li class="list-inline-item mb-2"><a href="{{ url_for('guia_traspaso') }}">Guía del traspaso de negocios</a></li>
+        {% for nombre, slug, total in enlaces_traspasos %}
+        <li class="list-inline-item mb-2"><a href="{{ url_for('listado_traspaso', slug=slug) }}">{{ nombre }} ({{ total }})</a></li>
+        {% endfor %}
+    </ul>
     {% if enlaces_provincias %}
-    <h2 class="h5">Negocios en venta por provincia</h2>
+    <h2 class="h5 mt-4">Traspasos y negocios en venta por provincia</h2>
     <ul class="list-inline">
         {% for nombre, slug, total in enlaces_provincias %}
         <li class="list-inline-item mb-2"><a href="{{ url_for('listado_provincia', slug=slug) }}">{{ nombre }} ({{ total }})</a></li>
