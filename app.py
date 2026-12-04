@@ -16,6 +16,7 @@ from decimal import Decimal, InvalidOperation
 from functools import wraps # Necesario para el decorador admin_required
 from slugify import slugify # Necesario para generar slugs amigables
 from contenido_listados import TEXTOS_PROVINCIA, TEXTOS_SECTOR  # Textos propios de los listados SEO
+from contenido_traspasos import GUIA_SEO, GUIA_TITULO, GUIA_TEXTO, TRASPASOS_ACTIVIDAD  # Guía y páginas de traspasos
 import calculadora # Calculadora de valoración por múltiplos (Observatorio AC Partners)
 
 # IMPORTACIONES PARA GOOGLE CLOUD STORAGE
@@ -447,10 +448,10 @@ def listado_provincia(slug):
     if not provincia:
         return render_template('404.html'), 404
     seo = {
-        'title': f"Negocios en venta en {provincia} y traspasos | Pymemarket",
-        'description': f"Negocios en venta y traspasos en {provincia}. Consulta precio, facturación y contacta directamente con el vendedor en Pyme Market.",
-        'h1': f"Negocios en venta en {provincia}",
-        'intro': f"Negocios en venta y <strong>traspasos de negocios en {provincia}</strong>. ¿Tienes un negocio en {provincia}? Publica tu anuncio gratis o calcula cuánto vale.",
+        'title': f"Traspasos en {provincia}: negocios en venta | Pymemarket",
+        'description': f"Traspasos y negocios en venta en {provincia}. Consulta precio y facturación y contacta directamente con el vendedor en Pyme Market.",
+        'h1': f"Traspasos y negocios en venta en {provincia}",
+        'intro': f"<strong>Traspasos de negocios en {provincia}</strong> y negocios en venta. ¿Tienes un negocio en {provincia}? Publica tu traspaso gratis o calcula cuánto vale.",
         'breadcrumb': provincia,
         'bloque': TEXTOS_PROVINCIA.get(slug),
         'lugar': f'en {provincia}',
@@ -475,8 +476,62 @@ def listado_actividad(slug):
     return index(seo=seo, slug_actividad=slug)
 
 
+def contar_traspasos_por_actividad():
+    """Devuelve [(nombre, slug, total)] de las páginas /traspasos/<slug> con anuncios activos."""
+    conn = None
+    try:
+        conn = get_db_connection()
+        with conn.cursor() as cur:
+            cur.execute("SELECT sector, COUNT(*) FROM empresas WHERE active = TRUE GROUP BY sector")
+            por_sector = {}
+            for valor, total in cur.fetchall():
+                sl = slugify(valor or '')
+                por_sector[sl] = por_sector.get(sl, 0) + total
+        resultado = []
+        for slug, datos in TRASPASOS_ACTIVIDAD.items():
+            total = sum(por_sector.get(slugify(s), 0) for s in datos['sectores'])
+            if total:
+                resultado.append((datos['nombre'], slug, total))
+        return sorted(resultado, key=lambda x: -x[2])
+    except Exception as e:
+        print(f"ERROR Listado: no se pudieron contar traspasos por actividad: {e}")
+        return []
+    finally:
+        if conn:
+            conn.close()
+
+
+@app.route('/traspaso-de-negocios')
+def guia_traspaso():
+    seo = dict(GUIA_SEO)
+    seo.update({
+        'bloque': {'titulo': GUIA_TITULO, 'texto': GUIA_TEXTO},
+        'lugar': 'en traspaso',
+        'ver_todos': True,
+    })
+    return index(seo=seo, limite=6)
+
+
+@app.route('/traspasos/<slug>')
+def listado_traspaso(slug):
+    datos = TRASPASOS_ACTIVIDAD.get(slug)
+    if not datos:
+        return render_template('404.html'), 404
+    seo = {
+        'title': datos['title'],
+        'description': datos['description'],
+        'h1': datos['h1'],
+        'intro': datos['intro'],
+        'breadcrumb': datos['nombre'],
+        'breadcrumb_padre': {'nombre': 'Traspaso de negocios', 'url': url_for('guia_traspaso')},
+        'bloque': {'titulo': datos['titulo'], 'texto': datos['texto']},
+        'lugar': datos['lugar'],
+    }
+    return index(seo=seo, sectores_traspaso=datos['sectores'])
+
+
 @app.route('/')
-def index(seo=None, slug_provincia=None, slug_actividad=None):
+def index(seo=None, slug_provincia=None, slug_actividad=None, sectores_traspaso=None, limite=None):
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
 
@@ -543,6 +598,13 @@ def index(seo=None, slug_provincia=None, slug_actividad=None):
         empresas = [e for e in empresas if slugify(e['ubicacion'] or '') == slug_provincia]
     if slug_actividad:
         empresas = [e for e in empresas if slugify(e['actividad'] or '') == slug_actividad]
+    if sectores_traspaso:
+        slugs_sector = {slugify(x) for x in sectores_traspaso}
+        empresas = [e for e in empresas if slugify(e['sector'] or '') in slugs_sector]
+    if seo is not None:
+        seo['total'] = len(empresas)
+    if limite:
+        empresas = empresas[:limite]
 
     # Las URLs con filtros (?actividad=...) no deben indexarse; las páginas SEO sí, si tienen anuncios.
     # Los parámetros de seguimiento (gclid, utm_*...) no cuentan: el canonical ya apunta a la URL limpia.
@@ -554,7 +616,8 @@ def index(seo=None, slug_provincia=None, slug_actividad=None):
                            actividades_dict=ACTIVIDADES_Y_SECTORES, provincias=PROVINCIAS_ESPANA,
                            seo=seo, noindex=noindex,
                            enlaces_provincias=contar_empresas_por('ubicacion'),
-                           enlaces_actividades=contar_empresas_por('actividad'))
+                           enlaces_actividades=contar_empresas_por('actividad'),
+                           enlaces_traspasos=contar_traspasos_por_actividad())
 
 
 # Ruta para publicar una nueva empresa
@@ -1064,6 +1127,9 @@ def sitemap():
         if slug in SECTORES_NOINDEX:
             continue
         urls.append({'loc': SITE_URL + url_for('listado_actividad', slug=slug), 'changefreq': 'weekly', 'priority': '0.8'})
+    urls.append({'loc': SITE_URL + url_for('guia_traspaso'), 'changefreq': 'weekly', 'priority': '0.9'})
+    for _, slug, _ in contar_traspasos_por_actividad():
+        urls.append({'loc': SITE_URL + url_for('listado_traspaso', slug=slug), 'changefreq': 'weekly', 'priority': '0.8'})
 
     # 3. URLs dinámicas (las de los negocios)
     conn = None

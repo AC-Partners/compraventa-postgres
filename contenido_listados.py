@@ -244,3 +244,141 @@ TEXTOS_SECTOR = {
         ),
     },
 }
+
+
+# ---------------------------------------------------------------
+# Provincias añadidas (dic 2026): las de más búsquedas de "traspasos" + ciudad
+# ---------------------------------------------------------------
+GUIA = '/traspaso-de-negocios'
+BARES = '/traspasos/bar-cafeteria'
+
+TEXTOS_PROVINCIA.update({
+    'zaragoza': {
+        'titulo': 'Comprar o traspasar un negocio en Zaragoza',
+        'texto': (
+            '<p>Zaragoza concentra la mayor parte de la actividad de Aragón: en la ciudad se traspasan sobre todo bares, '
+            'cafeterías, restaurantes, comercios de barrio, peluquerías y talleres. Fuera de la capital, en municipios como '
+            'Calatayud, Ejea o Utebo, abundan los negocios familiares que buscan relevo por jubilación.</p>'
+            '<p>Antes de comprar, pide las cuentas de dos años, revisa el contrato del local y comprueba que la licencia de '
+            'actividad cubre lo que vas a hacer. Si el negocio depende de las fiestas del Pilar o de eventos, pide las ventas '
+            'mes a mes para ver el resto del año.</p>'
+            + _faq([
+                ('¿Qué incluye un traspaso en Zaragoza?',
+                 f'Lo que se pacte por escrito: normalmente local, instalaciones, mobiliario y clientela. Lo explicamos en la '
+                 f'<a href="{GUIA}">guía del traspaso de negocios</a>.'),
+                ('¿Cuánto pido por mi negocio?',
+                 f'Calcula una cifra orientativa con nuestra <a href="{CALC}">calculadora gratuita</a>.'),
+                ('¿Cómo anuncio mi traspaso?',
+                 f'<a href="{PUBLICAR}">Publica tu anuncio gratis</a>. Los interesados nos escriben a nosotros y no ven tus datos.'),
+            ])
+        ),
+    },
+    'granada': {
+        'titulo': 'Comprar o traspasar un negocio en Granada',
+        'texto': (
+            '<p>En Granada se traspasan sobre todo bares de tapas, cafeterías, restaurantes, comercios y academias. La ciudad '
+            'combina turismo todo el año con una población universitaria grande, y la costa (Motril, Almuñécar) tiene negocios '
+            'muy de temporada.</p>'
+            '<p>Si el negocio vive de los estudiantes, pide las ventas de julio y agosto, cuando la ciudad se vacía. En el centro '
+            'histórico, comprueba la licencia y si el local tiene limitaciones de obras o de terraza.</p>'
+            + _faq([
+                ('¿Cómo valoro un negocio que depende de los estudiantes?',
+                 f'Con el beneficio de un año completo, no del curso. Nuestra <a href="{CALC}">calculadora</a> te da una referencia rápida.'),
+                ('¿Qué documentos pido antes de comprar?',
+                 'Cuentas de dos años, contrato de alquiler, licencia de actividad, contratos de trabajo e inventario de lo que entra en el precio.'),
+                ('¿Cómo vendo mi negocio en Granada?',
+                 f'<a href="{PUBLICAR}">Publica tu anuncio gratis</a> con fotos, facturación y precio.'),
+            ])
+        ),
+    },
+    'asturias': {
+        'titulo': 'Comprar o traspasar un negocio en Asturias',
+        'texto': (
+            '<p>En Asturias el mercado de traspasos se reparte entre Oviedo, Gijón y Avilés, con bares, sidrerías, restaurantes, '
+            'comercios y talleres, y los concejos del interior y la costa, con negocios familiares y de turismo rural. Muchos '
+            'traspasos son por jubilación del dueño.</p>'
+            '<p>En los negocios de costa y de turismo rural, pide las ventas por meses y comprueba las autorizaciones del '
+            'alojamiento. En los de jubilación, pacta un periodo en el que el vendedor te presente a los clientes y proveedores.</p>'
+            + _faq([
+                ('¿Qué pasa con los trabajadores en un traspaso?',
+                 'Pasan al comprador con sus condiciones y antigüedad. Pide la lista de personal antes de cerrar el precio.'),
+                ('¿Cuánto vale mi negocio?',
+                 f'Empieza por nuestra <a href="{CALC}">calculadora gratuita</a>.'),
+                ('¿Prefiero que un profesional lleve la venta?',
+                 f'Para operaciones con más estructura, <a href="{AC_VENTA}" target="_blank" rel="noopener">AC Partners</a> '
+                 'ofrece intermediación profesional.'),
+            ])
+        ),
+    },
+    'castellon': {
+        'titulo': 'Comprar o traspasar un negocio en Castellón',
+        'texto': (
+            '<p>En la provincia de Castellón se traspasan bares, restaurantes y comercios en la capital y en Vila-real, y muchos '
+            'negocios de temporada en la costa (Benicàssim, Peñíscola, Oropesa, Vinaròs). La industria cerámica sostiene además '
+            'talleres y empresas de servicios.</p>'
+            '<p>En la costa, separa la temporada alta del resto del año y pregunta si el personal es fijo discontinuo, porque '
+            'esos contratos pasan al comprador. Revisa el contrato del local y la licencia antes de pactar el precio.</p>'
+            + _faq([
+                ('¿Cómo valoro un negocio de temporada?',
+                 f'Con el beneficio de un año completo. Nuestra <a href="{CALC}">calculadora</a> te da una referencia.'),
+                ('¿Necesito permiso del propietario para traspasar el local?',
+                 f'Depende de tu contrato. Lo explicamos en la <a href="{GUIA}">guía del traspaso de negocios</a>.'),
+                ('¿Cómo anuncio mi negocio?',
+                 f'<a href="{PUBLICAR}">Publica tu anuncio gratis</a> en Pymemarket.'),
+            ])
+        ),
+    },
+    'pontevedra': {
+        'titulo': 'Comprar o traspasar un negocio en Pontevedra y Vigo',
+        'texto': (
+            '<p>La provincia de Pontevedra tiene en Vigo su mayor mercado de traspasos: hostelería, comercio, talleres y '
+            'servicios ligados al puerto y a la automoción. En Pontevedra capital y en las Rías Baixas (Sanxenxo, Cambados, '
+            'O Grove) pesan los bares, restaurantes y alojamientos de temporada.</p>'
+            '<p>Pide las cuentas de dos años y las ventas por meses si el negocio depende del verano. Comprueba el contrato del '
+            'local y la licencia, y en hostelería la autorización de la terraza.</p>'
+            + _faq([
+                ('¿Qué incluye un traspaso?',
+                 f'Lo que se pacte por escrito. Lo explicamos en la <a href="{GUIA}">guía del traspaso de negocios</a>.'),
+                ('¿Cuánto pido por mi negocio en Vigo?',
+                 f'Compara con los anuncios de esta página y usa nuestra <a href="{CALC}">calculadora gratuita</a>.'),
+                ('¿Cómo vendo mi negocio de forma discreta?',
+                 f'<a href="{PUBLICAR}">Al publicar</a> puedes no poner el nombre comercial.'),
+            ])
+        ),
+    },
+})
+
+
+# Apartado "Traspaso de bares en {provincia}" (las ciudades con más búsquedas de "traspaso bar + ciudad")
+APARTADO_BARES = {
+    'barcelona': ('<h3 class="h5 mt-4">Traspaso de bares en Barcelona</h3>'
+                  '<p>Barcelona es la ciudad con más búsquedas de bares en traspaso de España. Fíjate en el tipo de licencia '
+                  '(bar, bar musical, restaurante), en la terraza y en la zona: en algunos barrios no se dan licencias nuevas '
+                  f'de hostelería. Mira todos los <a href="{BARES}">bares y cafeterías en traspaso</a>.</p>'),
+    'madrid': ('<h3 class="h5 mt-4">Traspaso de bares en Madrid</h3>'
+               '<p>En Madrid los bares de barrio con clientela fija se traspasan rápido. Revisa el contrato del local, la '
+               'licencia y la terraza, cuya autorización es municipal. Mira todos los '
+               f'<a href="{BARES}">bares y cafeterías en traspaso</a>.</p>'),
+    'valencia': ('<h3 class="h5 mt-4">Traspaso de bares en Valencia</h3>'
+                 '<p>En Valencia hay mucho traspaso de bares y cafeterías, tanto en zonas de ocio como en barrios '
+                 'residenciales. Pide las ventas por meses y comprueba la licencia y la terraza. Mira todos los '
+                 f'<a href="{BARES}">bares y cafeterías en traspaso</a>.</p>'),
+    'sevilla': ('<h3 class="h5 mt-4">Traspaso de bares en Sevilla</h3>'
+                '<p>En Sevilla el bar de tapas es el traspaso más buscado. Ten en cuenta el verano, cuando baja la actividad '
+                f'en muchas zonas. Mira todos los <a href="{BARES}">bares y cafeterías en traspaso</a>.</p>'),
+    'zaragoza': ('<h3 class="h5 mt-4">Traspaso de bares en Zaragoza</h3>'
+                 '<p>Zaragoza es la segunda ciudad con más búsquedas de bares en traspaso. Antes de comprar, comprueba el '
+                 f'tipo de licencia y la salida de humos si hay cocina. Mira todos los <a href="{BARES}">bares y cafeterías en traspaso</a>.</p>'),
+    'granada': ('<h3 class="h5 mt-4">Traspaso de bares en Granada</h3>'
+                '<p>En Granada el bar de tapas vive de estudiantes, turistas y vecinos a partes distintas según la zona: pide '
+                f'las ventas por meses. Mira todos los <a href="{BARES}">bares y cafeterías en traspaso</a>.</p>'),
+}
+
+_FAQ_MARCA = '<h2 class="h4 mt-4">Preguntas frecuentes</h2>'
+for _slug, _html in APARTADO_BARES.items():
+    if _slug in TEXTOS_PROVINCIA:
+        _texto = TEXTOS_PROVINCIA[_slug]['texto']
+        if _FAQ_MARCA in _texto:
+            TEXTOS_PROVINCIA[_slug]['texto'] = _texto.replace(_FAQ_MARCA, _html + _FAQ_MARCA, 1)
+        else:
+            TEXTOS_PROVINCIA[_slug]['texto'] = _texto + _html
