@@ -1575,8 +1575,6 @@ def blog_feed():
         url = f"{SITE_URL}/blog/{p['slug']}"
         fecha = format_datetime(p['fecha']) if p['fecha'] and p['fecha'].tzinfo else ''
         imagen = ''
-        if p['featured_image_url']:
-            imagen = f'\n      <enclosure url="{xml_escape(p["featured_image_url"], {chr(34): "&quot;"})}" type="image/jpeg" length="0"/>'
         items.append(f"""    <item>
       <title>{xml_escape(p['title'] or '')}</title>
       <link>{url}</link>
@@ -1593,11 +1591,12 @@ def blog_feed():
     <atom:link href="{SITE_URL}/blog/feed.xml" rel="self" type="application/rss+xml"/>
     <description>Guías para vender, comprar o traspasar un negocio en España.</description>
     <language>es-ES</language>
+    <lastBuildDate>{format_datetime(posts[0]['fecha']) if posts and posts[0]['fecha'] and posts[0]['fecha'].tzinfo else format_datetime(datetime.now().astimezone())}</lastBuildDate>
 {chr(10).join(items)}
   </channel>
 </rss>
 """
-    return Response(xml, mimetype='application/rss+xml')
+    return Response(xml, content_type='application/rss+xml; charset=UTF-8')
 
 
 # 2. RUTA PÚBLICA PARA EL DETALLE DEL POST DEL BLOG (blog_post.html)
