@@ -143,6 +143,40 @@ def delete_from_gcs(filename):
 # FIN DE LA SECCIÓN DE CONFIGURACIÓN DE GOOGLE CLOUD STORAGE
 # -------------------------------------------------------------
 
+# --- INDEXNOW (Bing, Yandex, Seznam, Naver...) ---
+# Avisa al instante a los buscadores de las URLs nuevas, cambiadas o borradas.
+# ChatGPT busca sobre todo en el índice de Bing, así que acelera que los anuncios
+# nuevos aparezcan en sus respuestas. La clave es pública por diseño (se sirve en /<clave>.txt).
+import threading
+INDEXNOW_KEY = os.environ.get('INDEXNOW_KEY', '675cbe23b6c2433b92901b603066e6e5')
+INDEXNOW_ENDPOINT = 'https://api.indexnow.org/indexnow'
+
+def _enviar_indexnow(urls):
+    try:
+        host = SITE_URL.split('://', 1)[-1].split('/', 1)[0]
+        requests.post(INDEXNOW_ENDPOINT, json={
+            'host': host,
+            'key': INDEXNOW_KEY,
+            'keyLocation': f'{SITE_URL}/{INDEXNOW_KEY}.txt',
+            'urlList': urls,
+        }, timeout=10)
+    except Exception as e:
+        print(f'IndexNow: no se pudo avisar ({e})')
+
+def avisar_indexnow(*rutas):
+    """Envía las rutas (p. ej. '/negocio/12') a IndexNow en segundo plano. Nunca rompe la petición."""
+    if not INDEXNOW_KEY or not SITE_URL.startswith('https://www.pymemarket.es'):
+        return  # solo desde producción
+    urls = [SITE_URL + r for r in dict.fromkeys(rutas) if r]
+    if urls:
+        threading.Thread(target=_enviar_indexnow, args=(urls,), daemon=True).start()
+
+@app.route(f'/<string:clave>.txt')
+def indexnow_key_file(clave):
+    if clave != INDEXNOW_KEY:
+        return Response('Not found', status=404, mimetype='text/plain')
+    return Response(INDEXNOW_KEY, mimetype='text/plain')
+
 @app.route('/robots.txt')
 def robots_txt():
     # Asegúrate de que tu robots.txt esté en la carpeta 'static'
@@ -747,6 +781,7 @@ def publicar():
             ))
             empresa_id = cur.fetchone()[0]
             conn.commit()
+            avisar_indexnow(f'/negocio/{empresa_id}', '/')
             
 
             # --- LÓGICA EXISTENTE: ENVIAR EMAIL AL ANUNCIANTE CON EL ENLACE DE EDICIÓN ---
@@ -1011,6 +1046,7 @@ def editar(edit_token):
                     
                 cur.execute("DELETE FROM empresas WHERE id = %s", (empresa_id,))
                 conn.commit()
+                avisar_indexnow(f'/negocio/{empresa_id}', '/')
 
                 flash(f'El anuncio "{nombre_empresa}" ha sido ELIMINADO permanentemente.', 'success')
                 return redirect(url_for('index'))
@@ -1080,6 +1116,7 @@ def editar(edit_token):
                       tipo_negocio, facturacion, numero_empleados, local_propiedad, resultado_antes_impuestos, deuda,
                       empresa_id))
                 conn.commit()
+                avisar_indexnow(f'/negocio/{empresa_id}')
                 
                 flash('¡El anuncio ha sido actualizado con éxito!', 'success')
                 return redirect(url_for('editar', edit_token=edit_token))
@@ -1762,11 +1799,15 @@ def admin_blog_edit(post_id=None):
                 new_id = cur.fetchone()[0]
                 flash('Nuevo post de blog creado con éxito.', 'success')
                 conn.commit()
+                if is_published and (not publish_at or publish_at <= datetime.now(publish_at.tzinfo)):
+                    avisar_indexnow(f'/blog/{slug}', '/blog')
                 cur.close()
                 conn.close()
                 return redirect(url_for('admin_blog_edit', post_id=new_id, admin_token=admin_token))
                 
             conn.commit()
+            if is_published and (not publish_at or publish_at <= datetime.now(publish_at.tzinfo)):
+                avisar_indexnow(f'/blog/{slug}', '/blog')
             
         except psycopg2.IntegrityError as e:
             conn.rollback()
@@ -1928,6 +1969,7 @@ def admin_toggle_active(empresa_id):
         # 2. Actualizar el estado en la base de datos
         cur.execute("UPDATE empresas SET active = %s WHERE id = %s", (new_status, empresa_id))
         conn.commit()
+        avisar_indexnow(f'/negocio/{empresa_id}', '/')
 
         status_text = "activado" if new_status else "desactivado"
         flash(f'El anuncio "{empresa["nombre"]}" ha sido {status_text} con éxito.', 'success')
@@ -1976,6 +2018,7 @@ def admin_delete_ad(empresa_id):
         # 3. Eliminar la entrada de la base de datos
         cur.execute("DELETE FROM empresas WHERE id = %s", (empresa_id,))
         conn.commit()
+        avisar_indexnow(f'/negocio/{empresa_id}', '/')
 
         flash(f'El anuncio "{nombre_empresa}" ha sido ELIMINADO permanentemente.', 'success')
 
