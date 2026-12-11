@@ -82,8 +82,7 @@ body {
 .card-img-top.blog-card-img {
     height: auto;
     aspect-ratio: 1200 / 630;
-    object-fit: contain; /* las portadas del blog ya son 1200x630; otras imágenes se ven enteras */
-    background-color: #fff;
+    object-fit: cover; /* las portadas del blog ya son 1200x630 y no se recortan; las fotos antiguas rellenan la tarjeta */
 }
 
 /* Blog: la imagen de cabecera del artículo se ve entera */
