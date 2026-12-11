@@ -1410,6 +1410,24 @@ def url_imagen_blog(filename):
     return get_public_image_url(filename)
 
 
+# Versiones WebP de la imagen destacada que genera scripts/portada_blog.py (SLUG-400.webp ... SLUG-2400.webp).
+ANCHOS_IMAGEN_BLOG = (400, 800, 1200, 1600, 2400)
+STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static')
+
+
+@app.template_global()
+def srcset_imagen_blog(url):
+    """srcset WebP de una imagen destacada guardada en static/blog/, o '' si no tiene versiones WebP."""
+    if not url or '/static/blog/' not in url or not url.endswith('.png'):
+        return ''
+    base = url.split('/static/blog/', 1)[1][:-4]
+    partes = []
+    for ancho in ANCHOS_IMAGEN_BLOG:
+        if os.path.exists(os.path.join(STATIC_DIR, 'blog', f'{base}-{ancho}.webp')):
+            partes.append(f"{url_for('static', filename=f'blog/{base}-{ancho}.webp')} {ancho}w")
+    return ', '.join(partes)
+
+
 def hora_madrid(dt):
     """Convierte una fecha con zona horaria a la hora de Madrid (para mostrarla)."""
     if dt is None or TZ_MADRID is None or dt.tzinfo is None:

@@ -5,7 +5,7 @@ Uso:
       --keyword "..." --seo-title "..." --meta "..." [--semana N] [--borrador] [--fecha AAAA-MM-DD]
 
 - Programa el artículo para el jueves siguiente a las 9:00, hora de Madrid (o la fecha indicada).
-- Genera la imagen destacada en static/blog/SLUG.png.
+- Genera la imagen destacada en static/blog/SLUG.png y sus versiones WebP (static/blog/SLUG-*.webp).
 - Escribe content/blog/AAAA-MM-DD-SLUG.json, que la web importa al desplegarse.
 - Imprime las comprobaciones del paso 5 del skill. Sale con error si el slug ya existe.
 """
@@ -113,7 +113,8 @@ def main():
     with open(salida, 'w', encoding='utf-8') as fh:
         json.dump(datos, fh, ensure_ascii=False, indent=2)
         fh.write('\n')
-    print('Creado:', os.path.relpath(salida, RAIZ), '|', os.path.relpath(imagen, RAIZ))
+    print('Creado:', os.path.relpath(salida, RAIZ), '|', os.path.relpath(imagen, RAIZ), '+ versiones WebP')
+    print('Archivos para el commit:', os.path.relpath(salida, RAIZ), f'static/blog/{a.slug}.png', f'static/blog/{a.slug}-*.webp')
     print('Estado:', datos['estado'], '| publicación:', publish_at.strftime('%d/%m/%Y %H:%M'), '(hora de Madrid)')
     if avisos:
         print(f'{len(avisos)} aviso(s): corrígelos y vuelve a generar, o deja el artículo en borrador.')

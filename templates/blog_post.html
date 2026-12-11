@@ -36,7 +36,11 @@
         </header>
 
         {% if post.featured_image_url %}
-            <img src="{{ post.featured_image_url }}" alt="{{ post.title }}" class="img-fluid rounded mb-4" style="width: 100%; max-height: 450px; object-fit: cover;">
+            <picture>
+                {% set srcset = srcset_imagen_blog(post.featured_image_url) %}
+                {% if srcset %}<source type="image/webp" srcset="{{ srcset }}" sizes="(min-width: 1400px) 1296px, (min-width: 1200px) 1116px, (min-width: 992px) 936px, (min-width: 768px) 696px, (min-width: 576px) 516px, calc(100vw - 24px)">{% endif %}
+                <img src="{{ post.featured_image_url }}" alt="{{ post.title }}" class="img-fluid rounded mb-4 blog-cabecera-img" width="1200" height="630" fetchpriority="high">
+            </picture>
         {% endif %}
 
         <div class="post-content">
