@@ -711,7 +711,7 @@ def publicar():
         if numero_empleados is None or numero_empleados < 0: errores.append('El número de empleados es obligatorio y debe ser un número no negativo.')
         if resultado_antes_impuestos is None: errores.append('El resultado antes de impuestos es obligatorio.')
         if deuda is None or deuda < 0: errores.append('La deuda actual es obligatoria y debe ser un número no negativo.')
-        if precio_venta is None or precio_venta < 0: errores.append('El precio solicitado es obligatorio y debe ser un número no negativo.')
+        if precio_venta is None or precio_venta <= 0: errores.append('El precio solicitado es obligatorio y debe ser mayor que 0.')
         if not acepto_condiciones: errores.append('Debes aceptar las condiciones de uso.')
 
         # **MODIFICADO: La validación de la imagen ahora es opcional**
@@ -963,24 +963,26 @@ def detalle(empresa_id):
         # 🟢 CORRECCIÓN: Usar la plantilla correcta
         # Datos estructurados (schema.org Product + Offer) para resultados enriquecidos
         url_ficha = SITE_URL + url_for('detalle', empresa_id=empresa_id)
-        producto_jsonld = {
-            "@context": "https://schema.org",
-            "@type": "Product",
-            "name": f"{empresa.get('tipo_negocio') or 'Negocio'} en venta en {empresa.get('ubicacion') or 'España'}",
-            "description": (empresa.get('descripcion') or '')[:500],
-            "image": imagen_url,
-            "category": empresa.get('actividad'),
-            "sku": f"PM-{empresa_id}",
-            "url": url_ficha,
-        }
+        # Google exige offers, review o aggregateRating en un Product: sin precio no se publica el Product
+        producto_jsonld = None
         precio = empresa.get('precio_venta')
         if precio is not None and precio > 1:
-            producto_jsonld["offers"] = {
-                "@type": "Offer",
-                "price": float(precio),
-                "priceCurrency": "EUR",
-                "availability": "https://schema.org/InStock",
+            producto_jsonld = {
+                "@context": "https://schema.org",
+                "@type": "Product",
+                "name": f"{empresa.get('tipo_negocio') or 'Negocio'} en venta en {empresa.get('ubicacion') or 'España'}",
+                "description": (empresa.get('descripcion') or '')[:500],
+                "image": imagen_url,
+                "category": empresa.get('actividad'),
+                "sku": f"PM-{empresa_id}",
                 "url": url_ficha,
+                "offers": {
+                    "@type": "Offer",
+                    "price": float(precio),
+                    "priceCurrency": "EUR",
+                    "availability": "https://schema.org/InStock",
+                    "url": url_ficha,
+                },
             }
 
         return render_template('detalle.html', empresa=empresa, relacionados=relacionados, producto_jsonld=producto_jsonld,
@@ -1073,6 +1075,14 @@ def editar(edit_token):
                 
                 if not nombre or not ubicacion or not precio_limpio or not sector or not email_contacto:
                     flash('Por favor, completa todos los campos obligatorios para actualizar.', 'danger')
+                    return render_template('editar.html', empresa=empresa, actividades=actividades_list, provincias=provincias_list, actividades_dict=actividades_dict)
+
+                try:
+                    precio_valido = float(precio_limpio) > 0
+                except ValueError:
+                    precio_valido = False
+                if not precio_valido:
+                    flash('El precio solicitado es obligatorio y debe ser mayor que 0.', 'danger')
                     return render_template('editar.html', empresa=empresa, actividades=actividades_list, provincias=provincias_list, actividades_dict=actividades_dict)
 
                 # --- CORRECCIÓN DE IMAGEN ---
