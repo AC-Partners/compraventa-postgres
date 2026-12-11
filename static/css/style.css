@@ -78,6 +78,21 @@ body {
     object-fit: cover; /* Ensures images cover the area without distortion */
 }
 
+/* Blog: miniaturas con la proporción de la imagen (1200x630), sin recortar */
+.card-img-top.blog-card-img {
+    height: auto;
+    aspect-ratio: 1200 / 630;
+    object-fit: contain; /* las portadas del blog ya son 1200x630; otras imágenes se ven enteras */
+    background-color: #fff;
+}
+
+/* Blog: la imagen de cabecera del artículo se ve entera */
+.blog-cabecera-img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
 .card-title {
     font-size: 1.3rem;
     margin-bottom: 0.75rem;
