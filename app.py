@@ -352,6 +352,33 @@ ACTIVIDADES_Y_SECTORES = {
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
 MAX_IMAGE_SIZE = 5 * 1024 * 1024  # 5 MB
 
+SCHEMA_NAME_MAX = 150  # Google (fichas de comerciantes) no acepta "name" de más de 150 caracteres
+
+
+def recortar_texto(texto, limite):
+    """Recorta en el último espacio antes del límite, sin dejar puntuación colgando."""
+    texto = ' '.join((texto or '').split())
+    if len(texto) <= limite:
+        return texto
+    corte = texto[:limite + 1].rsplit(' ', 1)[0] if ' ' in texto[:limite + 1] else texto[:limite]
+    return corte[:limite].rstrip(' ,.;:-–—(/')
+
+
+def nombre_producto_schema(tipo_negocio, ubicacion):
+    """'name' del Product: '<tipo> en venta en <ubicación>', como mucho SCHEMA_NAME_MAX caracteres.
+    Si el tipo de negocio es muy largo, se recorta el tipo y se mantiene ' en venta en <ubicación>'.
+    Solo afecta a los datos estructurados; el título visible del anuncio no cambia."""
+    tipo = ' '.join((tipo_negocio or '').split()) or 'Negocio'
+    lugar = ' '.join((ubicacion or '').split()) or 'España'
+    sufijo = f" en venta en {lugar}"
+    if len(tipo) + len(sufijo) <= SCHEMA_NAME_MAX:
+        return tipo + sufijo
+    disponible = SCHEMA_NAME_MAX - len(sufijo)
+    if disponible >= 30:
+        return recortar_texto(tipo, disponible) + sufijo
+    return recortar_texto(tipo + sufijo, SCHEMA_NAME_MAX)
+
+
 def allowed_file(filename):
     return '.' in filename and \
            filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
@@ -970,7 +997,7 @@ def detalle(empresa_id):
             producto_jsonld = {
                 "@context": "https://schema.org",
                 "@type": "Product",
-                "name": f"{empresa.get('tipo_negocio') or 'Negocio'} en venta en {empresa.get('ubicacion') or 'España'}",
+                "name": nombre_producto_schema(empresa.get('tipo_negocio'), empresa.get('ubicacion')),
                 "description": (empresa.get('descripcion') or '')[:500],
                 "image": imagen_url,
                 "category": empresa.get('actividad'),
