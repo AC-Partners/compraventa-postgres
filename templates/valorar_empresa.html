@@ -45,7 +45,7 @@
    "name": "¿Cómo funciona la calculadora y qué fiabilidad tiene?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Multiplica tu EBITDA (o tus ventas, si el EBITDA es negativo) por el múltiplo al que cotizan las empresas de tu sector, según el Observatorio de múltiplos de AC Partners, que se actualiza cada trimestre. Después resta la deuda y suma la caja. El resultado es un valor de referencia, sin ajustes: te dice en qué orden de magnitud está tu negocio, no un precio cerrado. Un negocio que no cotiza en bolsa suele valer menos que esa referencia, por su tamaño y porque es más difícil de vender."
+    "text": "Multiplica tu EBITDA (o tus ventas, si el EBITDA es negativo) por el múltiplo al que cotizan las empresas de tu sector, según el Observatorio de múltiplos de AC Partners, que se actualiza cada trimestre. A ese múltiplo le aplica un descuento del {{ (calc.descuento*100)|round|int }}%, porque un negocio que no cotiza en bolsa vale menos por su tamaño y porque es más difícil de vender. Después resta la deuda y suma la caja. El resultado es un valor mínimo orientativo: te dice en qué orden de magnitud está tu negocio, no un precio cerrado. Una valoración a medida puede darte una cifra más alta."
    }
   },
   {
@@ -69,7 +69,7 @@
    "name": "¿En qué se diferencia de una valoración profesional?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "La calculadora aplica a tus cifras los múltiplos de las cotizadas de tu sector, sin ajustes. Una valoración profesional analiza tu empresa a fondo (cuentas normalizadas, previsiones, riesgos) y se documenta en un informe. Si quieres entender cómo se hace, AC Partners lo explica en su guía de valoración de empresas."
+    "text": "La calculadora aplica a tus cifras los múltiplos de las cotizadas de tu sector con un descuento general del {{ (calc.descuento*100)|round|int }}% para pymes, igual para todos los negocios. Una valoración profesional analiza tu empresa a fondo (cuentas normalizadas, previsiones, riesgos) y se documenta en un informe. Si quieres entender cómo se hace, AC Partners lo explica en su guía de valoración de empresas."
    }
   },
   {
@@ -99,6 +99,10 @@
     .calc-valor { font-size: 2rem; font-weight: 700; }
     .calc-tabla td, .calc-tabla th { white-space: nowrap; }
     .calc-ayuda { font-size: .875rem; }
+    .calc-cta { background: linear-gradient(135deg, #eef4ff 0%, #f8fbff 100%); border: 1px solid #cfe0ff; }
+    .calc-cta-icono { font-size: 2.2rem; color: var(--bs-primary); line-height: 1; }
+    .calc-cta .btn { transition: transform .15s ease; }
+    .calc-cta .btn:hover { transform: translateY(-2px); }
 </style>
 
 <h1 class="mb-3 text-center text-primary">Calculadora del valor de una empresa o negocio</h1>
@@ -160,39 +164,27 @@
                 <span class="calc-ayuda">Múltiplos de {{ "{:,}".format(calc.empresas).replace(",", ".") }} cotizadas europeas · datos a {{ calc.fecha_datos[8:10] }}/{{ calc.fecha_datos[5:7] }}/{{ calc.fecha_datos[0:4] }}</span>
             </div>
             <div id="calcResultado" class="calc-resultado">
-                <h2 class="h5 mb-1">Valor de referencia de tu empresa (participaciones)</h2>
+                <h2 class="h5 mb-1">Valor mínimo orientativo de tu empresa</h2>
                 <p class="text-muted calc-ayuda mb-2" id="calcMetodoTxt"></p>
                 <div class="text-center bg-light rounded p-3 mb-3">
                     <div class="calc-valor text-primary" id="calcRango"></div>
                     <div class="text-muted">Valor central: <strong id="calcCentral"></strong></div>
-                    <div class="text-muted calc-ayuda" id="calcEv"></div>
-                </div>
-                <div class="alert alert-info calc-ayuda mb-2">
-                    <i class="bi bi-info-circle me-1"></i><strong>Es solo una referencia de mercado.</strong> Los múltiplos son los de empresas cotizadas en bolsa, y para valorar
-                    tu empresa es necesario aplicar diferentes ajustes: tamaño, iliquidez por no cotizar, dependencia de personas clave o de pocos clientes,
-                    previsiones, deuda y activos no operativos, entre otros.
-                    <div class="mt-2"><a href="#solicitar" class="btn btn-primary btn-sm"><i class="bi bi-sliders me-1"></i>Ajustar la valoración a mi caso</a></div>
                 </div>
                 <div id="calcAvisos"></div>
-                <h3 class="h6 mt-3">Múltiplos del sector</h3>
-                <div class="table-responsive">
-                    <table class="table table-sm calc-tabla align-middle mb-2">
-                        <thead class="table-light"><tr>
-                            <th>Método</th><th class="text-end">Cuartil inferior</th><th class="text-end">Mediana</th><th class="text-end">Cuartil superior</th><th class="text-end">Valor central</th>
-                        </tr></thead>
-                        <tbody id="calcTabla"></tbody>
-                    </table>
+                <div class="calc-cta rounded-3 p-4 text-center">
+                    <i class="bi bi-shield-check calc-cta-icono d-block mb-2" aria-hidden="true"></i>
+                    <h3 class="h5 fw-bold mb-2">¿Quieres asegurarte de no perder valor en el precio de tu negocio?</h3>
+                    <p class="mb-3 text-muted">Esta cifra es un valor mínimo orientativo. Una valoración a medida de tu empresa recoge lo que la calculadora no ve: tus clientes, tu equipo, tus previsiones y tus activos.</p>
+                    <a href="#solicitar" class="btn btn-primary btn-lg px-4 shadow-sm" id="ctaPresupuesto"><i class="bi bi-envelope-paper me-2" aria-hidden="true"></i>Solicítanos presupuesto</a>
+                    <div class="calc-ayuda text-muted mt-2"><i class="bi bi-lock me-1" aria-hidden="true"></i>Sin compromiso y confidencial</div>
                 </div>
-                <p class="calc-ayuda text-muted mb-0">
-                    Múltiplos de empresas cotizadas del sector. El rango de valor usa los cuartiles; el valor central, la mediana.
-                </p>
             </div>
         </div>
     </div>
 </div>
 
 <div class="card p-4 shadow-sm mx-auto mt-4" style="max-width: 600px;" id="solicitar">
-    <h2 class="h4 text-center text-primary">¿Necesitas una valoración profesional?</h2>
+    <h2 class="h4 text-center text-primary">Solicita presupuesto para valorar tu empresa</h2>
     <p class="text-center text-muted">
         La calculadora da una referencia. Si necesitas una cifra para negociar, para un socio o para un banco, la valoración la hacen los economistas de
         <a href="https://acpartners.es/service/valoracion-de-empresas/">AC Partners</a>, especialistas en valoración de empresas. Déjanos tus datos y te contactan sin compromiso:
@@ -218,7 +210,7 @@
         </div>
         <div class="form-text mb-3 d-none" id="leadCalcNota"><i class="bi bi-paperclip me-1"></i>Adjuntaremos los datos que has introducido en la calculadora.</div>
         <div class="d-grid">
-            <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-telephone-fill me-2"></i>Solicitar contacto</button>
+            <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-envelope-paper me-2"></i>Solicitar presupuesto</button>
         </div>
     </form>
 </div>
@@ -246,7 +238,7 @@
         </details>
         <details class="border-bottom py-3">
             <summary class="fw-semibold">¿Cómo funciona la calculadora y qué fiabilidad tiene?</summary>
-            <p class="mt-2 mb-0 text-muted">Multiplica tu EBITDA (o tus ventas, si el EBITDA es negativo) por el múltiplo al que cotizan las empresas de tu sector, según el <a href="https://acpartners.es/multiplos-valoracion-sector/">Observatorio de múltiplos de AC Partners</a> ({{ "{:,}".format(calc.empresas).replace(",", ".") }} cotizadas europeas, datos a {{ calc.fecha_datos[8:10] }}/{{ calc.fecha_datos[5:7] }}/{{ calc.fecha_datos[0:4] }}), que se actualiza cada trimestre. Después resta la deuda y suma la caja. El resultado es un valor de referencia, sin ajustes: te dice en qué orden de magnitud está tu negocio, no un precio cerrado. Un negocio que no cotiza en bolsa suele valer menos que esa referencia, por su tamaño y porque es más difícil de vender.</p>
+            <p class="mt-2 mb-0 text-muted">Multiplica tu EBITDA (o tus ventas, si el EBITDA es negativo) por el múltiplo al que cotizan las empresas de tu sector, según el <a href="https://acpartners.es/multiplos-valoracion-sector/">Observatorio de múltiplos de AC Partners</a> ({{ "{:,}".format(calc.empresas).replace(",", ".") }} cotizadas europeas, datos a {{ calc.fecha_datos[8:10] }}/{{ calc.fecha_datos[5:7] }}/{{ calc.fecha_datos[0:4] }}), que se actualiza cada trimestre. A ese múltiplo le aplica un descuento del {{ (calc.descuento*100)|round|int }}%, porque un negocio que no cotiza en bolsa vale menos por su tamaño y porque es más difícil de vender. Después resta la deuda y suma la caja. El resultado es un valor mínimo orientativo: te dice en qué orden de magnitud está tu negocio, no un precio cerrado. Una valoración a medida puede darte una cifra más alta.</p>
         </details>
         <details class="border-bottom py-3">
             <summary class="fw-semibold">¿Sirve para saber cuánto pedir por un traspaso?</summary>
@@ -258,7 +250,7 @@
         </details>
         <details class="border-bottom py-3">
             <summary class="fw-semibold">¿En qué se diferencia de una valoración profesional?</summary>
-            <p class="mt-2 mb-0 text-muted">La calculadora aplica a tus cifras los múltiplos de las cotizadas de tu sector, sin ajustes. Una valoración profesional analiza tu empresa a fondo (cuentas normalizadas, previsiones, riesgos) y se documenta en un informe. Si quieres entender cómo se hace, AC Partners lo explica en su <a href="https://acpartners.es/valoracion-de-empresas-guia-tecnica/">guía de valoración de empresas</a>.</p>
+            <p class="mt-2 mb-0 text-muted">La calculadora aplica a tus cifras los múltiplos de las cotizadas de tu sector con un descuento general del {{ (calc.descuento*100)|round|int }}% para pymes, igual para todos los negocios. Una valoración profesional analiza tu empresa a fondo (cuentas normalizadas, previsiones, riesgos) y se documenta en un informe. Si quieres entender cómo se hace, AC Partners lo explica en su <a href="https://acpartners.es/valoracion-de-empresas-guia-tecnica/">guía de valoración de empresas</a>.</p>
         </details>
         <details class="border-bottom py-3">
             <summary class="fw-semibold">¿Quién compra negocios en Pymemarket?</summary>
@@ -275,9 +267,7 @@
 <script>
 (function () {
     const P = JSON.parse(document.getElementById('calcDatos').textContent);
-    const NOMBRES = {ev_ebitda: 'EV/EBITDA', ev_ventas: 'EV/Ventas', per: 'PER'};
     const fEur = new Intl.NumberFormat('es-ES', {maximumFractionDigits: 0});
-    const fX = new Intl.NumberFormat('es-ES', {minimumFractionDigits: 1, maximumFractionDigits: 1});
     const eur = v => fEur.format(Math.round(v)) + ' €';
     const $ = id => document.getElementById(id);
 
@@ -321,7 +311,7 @@
             if (!(b > 0) || s[m + '_mediana'] == null) continue;
             const r = {};
             for (const k of ['p25', 'mediana', 'p75']) {
-                const v = s[m + '_' + k] * b;
+                const v = s[m + '_' + k] * (1 - P.descuento) * b;
                 r['ev_' + k] = v;
                 r[k] = m === 'per' ? v : v - deuda + caja;
             }
@@ -332,8 +322,7 @@
 
         $('calcRango').textContent = eur(c(R.p25)) + ' – ' + eur(c(R.p75));
         $('calcCentral').textContent = eur(c(R.mediana));
-        $('calcEv').textContent = 'Valor de empresa (antes de deuda y caja): ' + eur(R.ev_mediana) + ' · múltiplo ' + NOMBRES[pr] + ' del sector ' + fX.format(s[pr + '_mediana']) + 'x';
-        $('calcMetodoTxt').textContent = 'Por ' + NOMBRES[pr] + ' · sector ' + s.sector + ' (' + s.empresas + ' cotizadas europeas)';
+        $('calcMetodoTxt').textContent = 'Sector: ' + s.sector;
 
         const avisos = [];
         if (pr === 'ev_ventas') avisos.push('Con EBITDA negativo o nulo, el valor se estima solo por ventas, y es muy incierto.');
@@ -342,12 +331,6 @@
         if (filas.ev_ebitda && ebitda / ventas > 0.5) avisos.push('Un margen EBITDA superior al 50% es poco habitual: revisa los datos.');
         $('calcAvisos').innerHTML = avisos.map(a => '<div class="alert alert-warning py-2 calc-ayuda mb-2"><i class="bi bi-exclamation-triangle me-1"></i>' + a + '</div>').join('');
 
-        $('calcTabla').innerHTML = Object.entries(filas).map(([m, r]) =>
-            '<tr' + (m === pr ? ' class="fw-semibold"' : '') + '><td>' + NOMBRES[m] + (m === pr ? ' <span class="badge bg-primary">principal</span>' : '') + '</td>' +
-            '<td class="text-end">' + fX.format(s[m + '_p25']) + 'x</td>' +
-            '<td class="text-end">' + fX.format(s[m + '_mediana']) + 'x</td>' +
-            '<td class="text-end">' + fX.format(s[m + '_p75']) + 'x</td>' +
-            '<td class="text-end">' + eur(c(r.mediana)) + '</td></tr>').join('');
 
         $('calcColResultado').classList.remove('d-none');
         $('calcVacio').classList.add('d-none');
@@ -361,6 +344,13 @@
         if (typeof gtag === 'function') gtag('event', 'calcular_valoracion', {sector: s.sector});
         uso({tipo: 'calculo', sector: s.sector, ventas: Math.round(ventas), origen: origen});
         if (window.innerWidth < 992) $('calcResultado').scrollIntoView({behavior: 'smooth'});
+    });
+
+    $('ctaPresupuesto').addEventListener('click', ev => {
+        ev.preventDefault();
+        if (typeof gtag === 'function') gtag('event', 'cta_presupuesto', {sector: $('hSector').value});
+        $('solicitar').scrollIntoView({behavior: 'smooth', block: 'start'});
+        setTimeout(() => $('nombreContacto').focus({preventScroll: true}), 500);
     });
 
     $('leadForm').addEventListener('submit', () => {
