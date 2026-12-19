@@ -36,7 +36,7 @@ METODOS = {
 }
 
 # Descuento por tamaño e iliquidez frente a las cotizadas (igual en el valor central y en el rango)
-DESCUENTO_PYME = 0.45
+DESCUENTO_PYME = 0.50
 
 # Ejemplos de actividad por sector, para ayudar a elegir (sectores del Observatorio)
 EJEMPLOS_SECTOR = {
