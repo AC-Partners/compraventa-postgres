@@ -1958,15 +1958,18 @@ def contacto():
             if provincia_buscada and provincia_buscada not in PROVINCIAS_ESPANA:
                 provincia_buscada = ''
             provincia_buscada = provincia_buscada or 'Cualquier provincia'
-            if not nombre or '@' not in email or not negocio_buscado:
-                flash('Por favor, indica tu nombre, un email válido y qué tipo de negocio buscas.', 'danger')
+            telefono = ''.join(c for c in (request.form.get('telefono') or '') if c.isdigit())
+            if telefono.startswith('34') and len(telefono) == 11:
+                telefono = telefono[2:]
+            if not nombre or '@' not in email or len(telefono) != 9 or not negocio_buscado:
+                flash('Por favor, indica tu nombre, un email válido, un teléfono de 9 cifras y qué tipo de negocio buscas.', 'danger')
             else:
                 resumen = f"Busca: {negocio_buscado}\nProvincia: {provincia_buscada}"
                 if mensaje:
                     resumen += f"\n\n{mensaje}"
                 campos = [("Qué negocio busca", negocio_buscado), ("Provincia", provincia_buscada)]
                 if procesar_solicitud('comprador', 'Nuevo comprador: busca un negocio', nombre, email,
-                                      mensaje=resumen, campos_extra=campos):
+                                      telefono=telefono, mensaje=resumen, campos_extra=campos):
                     flash('¡Gracias! Hemos recibido lo que buscas y te escribiremos con los negocios que encajen.', 'success')
                     return redirect(url_for('contacto', busco='negocio'))
                 flash('No hemos podido enviar tu mensaje. Por favor, inténtalo de nuevo más tarde.', 'danger')

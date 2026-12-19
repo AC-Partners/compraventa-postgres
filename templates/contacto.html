@@ -32,6 +32,10 @@
         </div>
         {% if comprador %}
         <div class="mb-3">
+            <label for="telefono" class="form-label">Teléfono:</label>
+            <input type="tel" class="form-control" id="telefono" name="telefono" inputmode="tel" autocomplete="tel" pattern="[0-9 +]{9,15}" value="{{ request.form.get('telefono', '') }}" placeholder="600 123 456" required>
+        </div>
+        <div class="mb-3">
             <label for="negocio_buscado" class="form-label">¿Qué tipo de negocio buscas?</label>
             <input type="text" class="form-control" id="negocio_buscado" name="negocio_buscado" maxlength="200" value="{{ request.form.get('negocio_buscado', '') }}" placeholder="Actividad o sector, tamaño, presupuesto…" required>
         </div>
