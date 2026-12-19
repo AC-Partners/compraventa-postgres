@@ -103,8 +103,8 @@
 
 <h1 class="mb-3 text-center text-primary">Calculadora del valor de una empresa o negocio</h1>
 <p class="text-center lead text-muted mx-auto" style="max-width: 760px;">
-    Calcula en un minuto el <strong>valor de referencia de tu empresa o negocio</strong> con los múltiplos a los que cotizan las empresas de tu sector, y descubre qué precio pedir si quieres venderlo o traspasarlo.
-    Después, nuestros expertos pueden <strong>ajustarlo a tu caso particular</strong>.
+    Calcula en un minuto una primera referencia de valor de tu empresa o negocio y descubre qué precio pedir si quieres venderlo o traspasarlo.
+    Para asegurar capturar todo el valor, <a href="#solicitar">solicita presupuesto</a> para una valoración de empresa profesional.
 </p>
 
 <div class="row g-4 justify-content-center">
@@ -224,15 +224,7 @@
 </div>
 
 <section class="card p-4 shadow-sm mt-4 calc-guia" aria-labelledby="guiaTitulo">
-    <h2 id="guiaTitulo" class="h4 text-primary">Cómo funciona la calculadora del valor de una empresa</h2>
-    <p>Para saber cuánto vale un negocio, lo más habitual es mirar cuánto paga el mercado por empresas parecidas. La calculadora hace justo eso: toma el sector que eliges y aplica a tus cifras los <strong>múltiplos a los que cotizan las empresas de ese sector</strong>, según el <a href="https://acpartners.es/multiplos-valoracion-sector/">Observatorio de múltiplos de AC Partners</a> ({{ "{:,}".format(calc.empresas).replace(",", ".") }} cotizadas europeas, datos a {{ calc.fecha_datos[8:10] }}/{{ calc.fecha_datos[5:7] }}/{{ calc.fecha_datos[0:4] }}, actualizado cada trimestre). En un minuto tienes una cifra de referencia para decidir qué precio pedir si quieres vender o traspasar.</p>
-    <ol>
-        <li><strong>Elige el sector</strong> más parecido a tu actividad. Cada sector tiene su propio múltiplo: no vale lo mismo un restaurante que una empresa de software.</li>
-        <li><strong>Introduce las cifras del último año</strong>: ventas, EBITDA y, si quieres, beneficio, deuda financiera y caja. Las encuentras en tu cuenta de resultados y en tu balance.</li>
-        <li><strong>Pulsa «Calcular valor»</strong>. Verás un valor central y un rango, el que va del primer al tercer cuartil de las empresas del sector.</li>
-    </ol>
-
-    <h2 class="h4 text-primary mt-4">Valor de referencia, precio de venta y traspaso</h2>
+    <h2 id="guiaTitulo" class="h4 text-primary">Valor de referencia, precio de venta y traspaso</h2>
     <p>El resultado de la calculadora no es todavía el precio de venta. Para llegar a él influyen otras cosas:</p>
     <ul>
         <li><strong>Qué vendes</strong>: toda la sociedad (participaciones) o solo el negocio en un traspaso, con o sin el local.</li>
@@ -254,7 +246,7 @@
         </details>
         <details class="border-bottom py-3">
             <summary class="fw-semibold">¿Cómo funciona la calculadora y qué fiabilidad tiene?</summary>
-            <p class="mt-2 mb-0 text-muted">Multiplica tu EBITDA (o tus ventas, si el EBITDA es negativo) por el múltiplo al que cotizan las empresas de tu sector, según el <a href="https://acpartners.es/multiplos-valoracion-sector/">Observatorio de múltiplos de AC Partners</a>, que se actualiza cada trimestre. Después resta la deuda y suma la caja. El resultado es un valor de referencia, sin ajustes: te dice en qué orden de magnitud está tu negocio, no un precio cerrado. Un negocio que no cotiza en bolsa suele valer menos que esa referencia, por su tamaño y porque es más difícil de vender.</p>
+            <p class="mt-2 mb-0 text-muted">Multiplica tu EBITDA (o tus ventas, si el EBITDA es negativo) por el múltiplo al que cotizan las empresas de tu sector, según el <a href="https://acpartners.es/multiplos-valoracion-sector/">Observatorio de múltiplos de AC Partners</a> ({{ "{:,}".format(calc.empresas).replace(",", ".") }} cotizadas europeas, datos a {{ calc.fecha_datos[8:10] }}/{{ calc.fecha_datos[5:7] }}/{{ calc.fecha_datos[0:4] }}), que se actualiza cada trimestre. Después resta la deuda y suma la caja. El resultado es un valor de referencia, sin ajustes: te dice en qué orden de magnitud está tu negocio, no un precio cerrado. Un negocio que no cotiza en bolsa suele valer menos que esa referencia, por su tamaño y porque es más difícil de vender.</p>
         </details>
         <details class="border-bottom py-3">
             <summary class="fw-semibold">¿Sirve para saber cuánto pedir por un traspaso?</summary>
