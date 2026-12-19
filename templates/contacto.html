@@ -1,32 +1,57 @@
 {% extends 'base.html' %}
 
-{% block title %}Contacto | Pymemarket, venta y traspaso de negocios{% endblock %}
+{% block title %}{% if comprador %}Te ayudamos a encontrar un negocio para comprar | Pymemarket{% else %}Contacto | Pymemarket, venta y traspaso de negocios{% endif %}{% endblock %}
 
-{% block description %}¿Dudas sobre la compra-venta o traspaso de negocios? Contacta con Pyme Market para asesoramiento profesional, soporte técnico o cualquier consulta. Estamos aquí para ayudarte.{% endblock %}
+{% block description %}{% if comprador %}Cuéntanos qué negocio buscas y en qué provincia y te ayudamos a encontrarlo entre los negocios en venta y traspasos de nuestra base de datos.{% else %}¿Dudas sobre la compra-venta o traspaso de negocios? Contacta con Pyme Market para asesoramiento profesional, soporte técnico o cualquier consulta. Estamos aquí para ayudarte.{% endif %}{% endblock %}
 
 {% block content %}
+{% if comprador %}
+<h1 class="mb-4 text-center text-primary">Te ayudamos a encontrar tu negocio</h1>
+{% else %}
 <h1 class="mb-4 text-center text-primary">Contacta con Pyme Market</h1>
+{% endif %}
 
 <div class="card p-4 shadow-sm mx-auto" style="max-width: 600px;">
+    {% if comprador %}
+    <p class="text-center text-muted lead">
+        Dinos qué tipo de negocio buscas y en qué provincia. Lo buscamos en nuestra base de datos y te escribimos con los negocios en venta y traspasos que encajen.
+    </p>
+    {% else %}
     <p class="text-center text-muted lead">
         ¿Tienes preguntas sobre la <strong>compra o venta de empresas</strong>? ¿Necesitas asesoramiento sobre <strong>traspasos de negocios</strong> o soporte con tu anuncio? Utiliza el siguiente formulario para enviarnos tu consulta. Nuestro equipo de <strong>Pyme Market</strong> te responderá a la mayor brevedad posible.
     </p>
-    <form method="POST" action="{{ url_for('contacto') }}">
+    {% endif %}
+    <form method="POST" action="{{ url_for('contacto', busco='negocio') if comprador else url_for('contacto') }}">
         <div class="mb-3">
             <label for="nombre" class="form-label">Nombre:</label>
-            <input type="text" class="form-control" id="nombre" name="nombre" required>
+            <input type="text" class="form-control" id="nombre" name="nombre" value="{{ request.form.get('nombre', '') }}" required>
         </div>
         <div class="mb-3">
             <label for="email" class="form-label">Email:</label>
-            <input type="email" class="form-control" id="email" name="email" required>
+            <input type="email" class="form-control" id="email" name="email" value="{{ request.form.get('email', '') }}" required>
+        </div>
+        {% if comprador %}
+        <div class="mb-3">
+            <label for="negocio_buscado" class="form-label">¿Qué tipo de negocio buscas?</label>
+            <input type="text" class="form-control" id="negocio_buscado" name="negocio_buscado" maxlength="200" value="{{ request.form.get('negocio_buscado', '') }}" placeholder="Actividad o sector, tamaño, presupuesto…" required>
         </div>
         <div class="mb-3">
-            <label for="mensaje" class="form-label">Mensaje:</label>
-            <textarea class="form-control" id="mensaje" name="mensaje" rows="5" required></textarea>
+            <label for="provincia_buscada" class="form-label">Provincia:</label>
+            <select class="form-select" id="provincia_buscada" name="provincia_buscada">
+                <option value="">Cualquier provincia</option>
+                {% for p in provincias %}
+                <option value="{{ p }}" {% if request.form.get('provincia_buscada') == p %}selected{% endif %}>{{ p }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+        <div class="mb-3">
+            <label for="mensaje" class="form-label">{% if comprador %}Algo más que debamos saber (opcional):{% else %}Mensaje:{% endif %}</label>
+            <textarea class="form-control" id="mensaje" name="mensaje" rows="{{ 3 if comprador else 5 }}" {% if not comprador %}required{% endif %}>{{ request.form.get('mensaje', '') }}</textarea>
         </div>
         <div class="d-grid">
             <button type="submit" class="btn btn-primary btn-lg">
-                <i class="bi bi-send me-2"></i>Enviar mensaje
+                <i class="bi bi-send me-2"></i>{% if comprador %}Quiero que me ayudéis a buscar{% else %}Enviar mensaje{% endif %}
             </button>
         </div>
     </form>

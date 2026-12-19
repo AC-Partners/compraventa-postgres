@@ -42,36 +42,23 @@
     </ol>
 </nav>
 {% endif %}
-<div class="text-center mb-4">
-    <h1 class="text-primary d-inline">{{ seo.h1 if seo else 'Negocios en Venta en España' }}</h1>
-    <a href="{{ url_for('publicar') }}" class="btn btn-success btn-sm ms-3 animated-button align-top">
-        ¡Anúnciate gratis!
-    </a>
+<div class="text-center mb-3">
+    <h1 class="text-primary">{{ seo.h1 if seo else 'Negocios en venta y traspasos en España' }}</h1>
 </div>
 
 <p class="lead text-center mb-4">
-    {% if seo %}{{ seo.intro | safe }}{% else %}Encuentra <strong>negocios en venta</strong> y <strong>traspasos de negocios</strong> en todas las provincias de España: bares, comercios, clínicas, academias y mucho más. Consulta precio y facturación y contacta con el vendedor.{% endif %}
+    {% if seo %}{{ seo.intro | safe }}{% else %}Farmacias, talleres, clínicas dentales, gimnasios, hoteles y más, en todas las provincias, con <strong>precio y facturación</strong>.{% endif %}
 </p>
 
-{# Bloque destacado: acceso a la calculadora gratuita #}
-<section class="calc-hero p-4 p-md-5 shadow mb-5" aria-labelledby="calcHeroTitulo">
-    <div class="row align-items-center g-4">
-        <div class="col-lg-7">
-            <span class="calc-hero-pill"><i class="bi bi-lightning-charge-fill me-1"></i>GRATIS · EN 1 MINUTO</span>
-            <h2 id="calcHeroTitulo" class="mt-3 mb-2">¿Cuánto vale tu negocio?</h2>
-            <p class="mb-3 fs-5 calc-hero-texto">Calcula un valor de referencia con los múltiplos de mercado de tu sector y descubre qué precio pedir si quieres venderlo o traspasarlo.</p>
-            <ul class="list-unstyled mb-0 calc-hero-lista">
-                <li><i class="bi bi-check-circle-fill text-warning me-2"></i>Sin registro y sin compromiso</li>
-                <li><i class="bi bi-check-circle-fill text-warning me-2"></i>Múltiplos de mercado actualizados cada trimestre</li>
-                <li><i class="bi bi-check-circle-fill text-warning me-2"></i>Resultado al instante, con un rango de precio orientativo</li>
-            </ul>
-        </div>
-        <div class="col-lg-5 text-center">
-            <a href="{{ url_for('valorar_empresa') }}" class="btn btn-calc btn-lg w-100" data-calc-origen="portada_bloque"><i class="bi bi-calculator me-2"></i>Calcular el valor de mi negocio</a>
-            <p class="small mt-3 mb-0 calc-hero-texto">Solo necesitas tus ventas y tu resultado del último año.</p>
-        </div>
-    </div>
-</section>
+{# Dos llamadas a la acción: comprador (contacto) y vendedor (publicar). data-cta se mide en Google Analytics #}
+<div class="hero-ctas mx-auto mb-4">
+    <a href="{{ url_for('contacto', busco='negocio') }}" class="btn btn-primary btn-lg w-100 mb-2 hero-cta-comprar" data-cta="comprar">
+        <span class="d-block fw-bold"><i class="bi bi-search me-2"></i>Quiero comprar un negocio</span>
+        <span class="d-block small hero-cta-sub">Te ayudamos a encontrar el tuyo en nuestra base de datos</span>
+    </a>
+    <a href="{{ url_for('publicar') }}" class="btn btn-outline-success btn-lg w-100 mb-2 fw-bold hero-cta-vender" data-cta="vender">Quiero vender: anúnciate gratis</a>
+    <div class="text-center"><a href="#anuncios" class="fw-semibold text-decoration-none" data-cta="ver_anuncios">o mira los anuncios publicados <i class="bi bi-arrow-down"></i></a></div>
+</div>
 
 <form method="GET" action="{{ url_for('index') }}" class="mb-4">
     <div class="card p-3 shadow-sm mb-4">
@@ -135,7 +122,7 @@
 </form>
 
 {% if empresas %}
-<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+<div id="anuncios" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
     {% for e in empresas %}
         <div class="col">
             <div class="card h-100 shadow-sm border-0 rounded-lg overflow-hidden">
@@ -176,6 +163,26 @@
     No se encontraron negocios disponibles.
 </div>
 {% endif %}
+
+{# Bloque destacado: acceso a la calculadora gratuita #}
+<section class="calc-hero p-4 p-md-5 shadow mt-5 mb-5" aria-labelledby="calcHeroTitulo">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <span class="calc-hero-pill"><i class="bi bi-lightning-charge-fill me-1"></i>GRATIS · EN 1 MINUTO</span>
+            <h2 id="calcHeroTitulo" class="mt-3 mb-2">¿Cuánto vale tu negocio?</h2>
+            <p class="mb-3 fs-5 calc-hero-texto">Calcula un valor de referencia con los múltiplos de mercado de tu sector y descubre qué precio pedir si quieres venderlo o traspasarlo.</p>
+            <ul class="list-unstyled mb-0 calc-hero-lista">
+                <li><i class="bi bi-check-circle-fill text-warning me-2"></i>Sin registro y sin compromiso</li>
+                <li><i class="bi bi-check-circle-fill text-warning me-2"></i>Múltiplos de mercado actualizados cada trimestre</li>
+                <li><i class="bi bi-check-circle-fill text-warning me-2"></i>Resultado al instante, con un rango de precio orientativo</li>
+            </ul>
+        </div>
+        <div class="col-lg-5 text-center">
+            <a href="{{ url_for('valorar_empresa') }}" class="btn btn-calc btn-lg w-100" data-calc-origen="portada_bloque"><i class="bi bi-calculator me-2"></i>Calcular el valor de mi negocio</a>
+            <p class="small mt-3 mb-0 calc-hero-texto">Solo necesitas tus ventas y tu resultado del último año.</p>
+        </div>
+    </div>
+</section>
 
 {% if seo and seo.bloque %}
 {% set precios = empresas | map(attribute='precio_venta') | select | select('gt', 1) | list %}

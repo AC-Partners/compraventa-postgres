@@ -286,3 +286,10 @@ textarea.form-control {
     box-shadow: 0 6px 16px rgba(0,0,0,.25);
 }
 .calc-hero .btn-calc:hover, .calc-hero .btn-calc:focus { background: #ffcd39; color: #212529; }
+
+/* Portada: botones de comprador y vendedor bajo el H1 */
+.hero-ctas { max-width: 520px; }
+.hero-cta-comprar { padding-top: .8rem; padding-bottom: .8rem; box-shadow: 0 4px 10px rgba(13, 110, 253, .25); }
+.hero-cta-sub { opacity: .9; font-weight: 400; }
+.hero-cta-vender { border-width: 2px; background: #fff; }
+#anuncios { scroll-margin-top: 90px; }

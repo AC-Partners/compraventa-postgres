@@ -181,6 +181,12 @@
         try { sessionStorage.setItem('calcOrigen', origen); } catch (e) {}
         if (typeof gtag === 'function') gtag('event', 'clic_calculadora', {origen: origen, transport_type: 'beacon'});
     });
+    // Botones de la cabecera de los listados (comprar, vender, ver anuncios)
+    document.addEventListener('click', function (ev) {
+        var a = ev.target.closest && ev.target.closest('[data-cta]');
+        if (!a) return;
+        if (typeof gtag === 'function') gtag('event', 'clic_cta', {boton: a.getAttribute('data-cta'), pagina: location.pathname, transport_type: 'beacon'});
+    });
     </script>
 </body>
 </html>

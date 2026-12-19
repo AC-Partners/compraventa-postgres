@@ -1945,20 +1945,39 @@ def estudio_ahorros_retirado():
 # Ruta para la página de Contacto
 @app.route('/contacto', methods=['GET', 'POST'])
 def contacto():
-    """Ruta para la página de Contacto."""
+    """Ruta para la página de Contacto. Con ?busco=negocio muestra el formulario de comprador
+    (qué negocio busca y en qué provincia), al que lleva el botón «Quiero comprar un negocio»."""
+    comprador = (request.values.get('busco') == 'negocio')
     if request.method == 'POST':
         nombre = (request.form.get('nombre') or '').strip()
         email = (request.form.get('email') or '').strip()
         mensaje = (request.form.get('mensaje') or '').strip()
-        if not nombre or not mensaje or '@' not in email:
+        if comprador:
+            negocio_buscado = (request.form.get('negocio_buscado') or '').strip()[:200]
+            provincia_buscada = (request.form.get('provincia_buscada') or '').strip()
+            if provincia_buscada and provincia_buscada not in PROVINCIAS_ESPANA:
+                provincia_buscada = ''
+            provincia_buscada = provincia_buscada or 'Cualquier provincia'
+            if not nombre or '@' not in email or not negocio_buscado:
+                flash('Por favor, indica tu nombre, un email válido y qué tipo de negocio buscas.', 'danger')
+            else:
+                resumen = f"Busca: {negocio_buscado}\nProvincia: {provincia_buscada}"
+                if mensaje:
+                    resumen += f"\n\n{mensaje}"
+                campos = [("Qué negocio busca", negocio_buscado), ("Provincia", provincia_buscada)]
+                if procesar_solicitud('comprador', 'Nuevo comprador: busca un negocio', nombre, email,
+                                      mensaje=resumen, campos_extra=campos):
+                    flash('¡Gracias! Hemos recibido lo que buscas y te escribiremos con los negocios que encajen.', 'success')
+                    return redirect(url_for('contacto', busco='negocio'))
+                flash('No hemos podido enviar tu mensaje. Por favor, inténtalo de nuevo más tarde.', 'danger')
+        elif not nombre or not mensaje or '@' not in email:
             flash('Por favor, completa nombre, un email válido y el mensaje.', 'danger')
         elif procesar_solicitud('contacto', 'Nuevo mensaje desde el formulario de contacto', nombre, email, mensaje=mensaje):
             flash('¡Gracias! Hemos recibido tu mensaje y te responderemos lo antes posible.', 'success')
             return redirect(url_for('contacto'))
         else:
             flash('No hemos podido enviar tu mensaje. Por favor, inténtalo de nuevo más tarde.', 'danger')
-    # Renderizarás una plantilla que tienes que crear
-    return render_template('contacto.html')
+    return render_template('contacto.html', comprador=comprador, provincias=PROVINCIAS_ESPANA)
 
 @app.errorhandler(404)
 def pagina_no_encontrada(e):
