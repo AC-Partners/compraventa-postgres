@@ -4,12 +4,15 @@ Datos: Observatorio de múltiplos de AC Partners (https://acpartners.es/multiplo
 bloque JSON estable «ac-multiplos-datos», versión 1. Se usa la copia incluida en data/ y, si la página
 pública ya publica una edición más reciente, esa (se consulta como mucho una vez cada pocas horas).
 
-Método (solo referencia de mercado para la calculadora web; no es el método de las valoraciones profesionales):
-  1. Múltiplo del sector: mediana y cuartiles (P25-P75) de las cotizadas europeas del Observatorio, sin ajustes.
-     La página avisa de que a una pyme hay que aplicarle ajustes (tamaño, iliquidez, personas clave...) y remite
-     al formulario de contacto para ajustar la valoración a cada caso.
-  2. Valor de empresa = múltiplo × EBITDA (o ventas). Valor de las participaciones = valor de empresa
-     - deuda financiera + caja. El PER da directamente el valor de las participaciones.
+Método (valor mínimo orientativo para la calculadora web; no es el método de las valoraciones profesionales):
+  1. Múltiplo del sector: mediana y cuartiles (P25-P75) de las cotizadas europeas del Observatorio.
+  2. Descuento único por tamaño e iliquidez frente a las cotizadas (DESCUENTO_PYME, criterio de Brian del
+     19-12-2026): el mismo porcentaje sobre la mediana y los dos cuartiles, para que el rango conserve la
+     dispersión propia de cada sector. Se aplica al valor de empresa, antes de restar la deuda y sumar la caja
+     (en el PER, al valor que da).
+  3. Valor de empresa = múltiplo con descuento × EBITDA (o ventas). Valor de las participaciones = valor de
+     empresa - deuda financiera + caja. El PER da directamente el valor de las participaciones.
+  La página lo presenta como un valor mínimo orientativo y remite al formulario para ajustarlo a cada caso.
 
 Actualizar la copia local cada trimestre (o cuando se publique el Observatorio): data/observatorio_multiplos.json es
 la salida de datos_maquina() de observatorio/actualizar_observatorio.py con el historico/observatorio_FECHA.json nuevo.
@@ -31,6 +34,9 @@ METODOS = {
     'ev_ventas': 'EV/Ventas',
     'per': 'PER',
 }
+
+# Descuento por tamaño e iliquidez frente a las cotizadas (igual en el valor central y en el rango)
+DESCUENTO_PYME = 0.45
 
 # Ejemplos de actividad por sector, para ayudar a elegir (sectores del Observatorio)
 EJEMPLOS_SECTOR = {
@@ -99,7 +105,8 @@ def parametros(datos):
             sector=s['sector'], empresas=s.get('empresas'), ejemplos=EJEMPLOS_SECTOR.get(s['sector'], ''),
             ev_ebitda_espana=s.get('ev_ebitda_espana'),
             **{f'{m}_{k}': s.get(f'{m}_{k}') for m in METODOS for k in ('p25', 'mediana', 'p75')}))
-    return dict(fecha_datos=datos.get('fecha_datos'), empresas=datos.get('empresas'), url=datos.get('url'), sectores=sectores)
+    return dict(fecha_datos=datos.get('fecha_datos'), empresas=datos.get('empresas'), url=datos.get('url'),
+                descuento=DESCUENTO_PYME, sectores=sectores)
 
 
 def _num(v):
@@ -127,9 +134,10 @@ def valorar(datos, sector, ventas, ebitda, beneficio=None, deuda=0, caja=0):
     for m, base in (('ev_ebitda', ebitda), ('ev_ventas', ventas), ('per', beneficio)):
         if base is None or base <= 0 or s.get(f'{m}_mediana') is None:
             continue
-        fila = {'multiplo_sector': s[f'{m}_mediana']}
+        fila = {'multiplo_sector': s[f'{m}_mediana'],
+                'multiplo_aplicado': s[f'{m}_mediana'] * (1 - DESCUENTO_PYME)}
         for k in ('p25', 'mediana', 'p75'):
-            v = s[f'{m}_{k}'] * base
+            v = s[f'{m}_{k}'] * (1 - DESCUENTO_PYME) * base
             fila[k] = v if m == 'per' else v - deuda + caja  # PER ya da el valor de las participaciones
             if m != 'per':
                 fila[f'ev_{k}'] = v
@@ -149,9 +157,9 @@ def resumen_texto(res):
     if not res:
         return ''
     v = res['valor']
-    lineas = [f"Resultado de referencia de la calculadora, sin ajustes ({METODOS[res['principal']]}, sector {res['sector']}): "
+    lineas = [f"Valor mínimo orientativo de la calculadora, con descuento pyme del {DESCUENTO_PYME:.0%} ({METODOS[res['principal']]}, sector {res['sector']}): "
               f"{eur(v['p25'])} – {eur(v['p75'])} (central {eur(v['mediana'])})."]
     for m, f in res['metodos'].items():
-        lineas.append(f"  {METODOS[m]}: múltiplo del sector {f['multiplo_sector']:.2f}x".replace('.', ',')
+        lineas.append(f"  {METODOS[m]}: múltiplo del sector {f['multiplo_sector']:.2f}x, aplicado {f['multiplo_aplicado']:.2f}x".replace('.', ',')
                       + f" → {eur(f['mediana'])}")
     return '\n'.join(lineas)
