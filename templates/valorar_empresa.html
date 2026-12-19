@@ -26,34 +26,42 @@
  "mainEntity": [
   {
    "@type": "Question",
-   "name": "¿La calculadora es gratis?",
+   "name": "¿La calculadora es gratis y mis datos son confidenciales?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Sí. Es gratuita, no pide registro y no guarda tus cifras. Solo si rellenas el formulario de contacto adjuntamos los datos que has introducido para poder ayudarte."
+    "text": "Sí a las dos cosas. Es gratuita, no pide registro ni NIF y el cálculo se hace en tu navegador, sin guardar tus cifras. Solo contamos de forma anónima cuántas veces se usa, con el sector y un tramo aproximado de ventas, sin nada que te identifique. Si rellenas el formulario de contacto, usamos tus datos únicamente para responderte."
    }
   },
   {
    "@type": "Question",
-   "name": "¿Qué fiabilidad tiene el resultado?",
+   "name": "¿Quién puede usar la calculadora?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Es un valor de referencia: aplica a tu negocio los múltiplos a los que cotizan las empresas de tu sector, sin ajustes. Sirve para saber en qué orden de magnitud estás, no para fijar un precio cerrado. Un negocio que no cotiza en bolsa suele valer menos que esa referencia, por su tamaño y porque es más difícil de vender."
+    "text": "Cualquier empresa o negocio: autónomos, sociedades, comercios, bares, despachos o empresas industriales. Solo necesitas el sector y las cifras de tu último ejercicio. Tampoco hace falta que quieras vender: sirve igual para preparar una jubilación, la entrada o salida de un socio o una herencia. En negocios patrimoniales, como los inmobiliarios, el resultado es menos útil, porque se valoran sobre todo por sus activos."
    }
   },
   {
    "@type": "Question",
-   "name": "¿Sirve para calcular el precio de un traspaso?",
+   "name": "¿Cómo funciona la calculadora y qué fiabilidad tiene?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Sí, como punto de partida. En un traspaso se vende el negocio en funcionamiento (clientela, instalaciones, licencias y, a veces, el contrato del local), así que la cifra que más te interesa es el valor del negocio antes de deudas. A partir de ahí, el precio final depende de lo que se incluya y de la negociación."
+    "text": "Multiplica tu EBITDA (o tus ventas, si el EBITDA es negativo) por el múltiplo al que cotizan las empresas de tu sector, según el Observatorio de múltiplos de AC Partners, que se actualiza cada trimestre. Después resta la deuda y suma la caja. El resultado es un valor de referencia, sin ajustes: te dice en qué orden de magnitud está tu negocio, no un precio cerrado. Un negocio que no cotiza en bolsa suele valer menos que esa referencia, por su tamaño y porque es más difícil de vender."
    }
   },
   {
    "@type": "Question",
-   "name": "¿Y si mi negocio tiene el EBITDA negativo o no lo conozco?",
+   "name": "¿Sirve para saber cuánto pedir por un traspaso?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Si el EBITDA es negativo, la calculadora usa solo las ventas. Si no lo conoces, pídeselo a tu gestor: es el resultado de explotación de tu cuenta de resultados más las amortizaciones."
+    "text": "Sí, como punto de partida. En un traspaso de negocio se vende el negocio en funcionamiento (clientela, instalaciones, licencias y, a veces, el contrato del local), así que la cifra que más te interesa es el valor del negocio antes de deudas. El precio final depende de lo que se incluya y de la negociación. Lo explicamos con ejemplos en nuestra guía sobre cuánto pedir por un traspaso."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "¿Qué es el EBITDA y qué pasa si es negativo o no lo conozco?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "El EBITDA es el resultado de explotación de tu cuenta de resultados más las amortizaciones: lo que gana el negocio con su actividad, antes de intereses, impuestos y amortizaciones. Si no lo conoces, pídeselo a tu gestor. Si es negativo, la calculadora usa solo las ventas."
    }
   },
   {
@@ -66,10 +74,18 @@
   },
   {
    "@type": "Question",
-   "name": "¿Qué hago después de conocer el valor?",
+   "name": "¿Quién compra negocios en Pymemarket?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Si quieres vender o traspasar, puedes publicar tu anuncio gratis en Pymemarket con un precio realista. Si prefieres una valoración ajustada a tu caso, rellena el formulario de esta página y te contactamos."
+    "text": "Cualquier persona puede consultar los anuncios: emprendedores que prefieren comprar un negocio que ya funciona en lugar de empezar de cero, profesionales del sector que quieren crecer e inversores particulares. Los interesados escriben a través del anuncio y el mensaje nos llega primero a nosotros, así que tus datos de contacto no se publican. Si tu empresa es mediana y prefieres que un profesional busque comprador y lleve la negociación, AC Partners se dedica a la intermediación en la venta de empresas."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "¿Qué hago después de saber cuánto vale mi negocio?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Si quieres vender tu negocio o traspasarlo, también por jubilación, puedes publicar tu anuncio gratis en Pymemarket con un precio realista. Te ayudará nuestra guía sobre cómo vender un negocio, paso a paso. Si prefieres una valoración ajustada a tu caso, rellena el formulario de esta página y te contactamos."
    }
   }
  ]
@@ -176,7 +192,7 @@
 </div>
 
 <div class="card p-4 shadow-sm mt-4">
-    <h2 class="h5">¿De dónde salen los números?</h2>
+    <h2 id="calcNumeros" class="h5">¿De dónde salen los números?</h2>
     <div class="accordion accordion-flush" id="calcMetodo">
         <div class="accordion-item">
             <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#m1">1. Múltiplos del sector</button></h3>
@@ -284,28 +300,36 @@
     <h2 class="h4 text-primary mt-4">Preguntas frecuentes</h2>
     <div class="calc-faq">
         <details class="border-bottom py-3">
-            <summary class="fw-semibold">¿La calculadora es gratis?</summary>
-            <p class="mt-2 mb-0 text-muted">Sí. Es gratuita, no pide registro y no guarda tus cifras. Solo si rellenas el formulario de contacto adjuntamos los datos que has introducido para poder ayudarte.</p>
+            <summary class="fw-semibold">¿La calculadora es gratis y mis datos son confidenciales?</summary>
+            <p class="mt-2 mb-0 text-muted">Sí a las dos cosas. Es gratuita, no pide registro ni NIF y el cálculo se hace en tu navegador, sin guardar tus cifras. Solo contamos de forma anónima cuántas veces se usa, con el sector y un tramo aproximado de ventas, sin nada que te identifique. Si rellenas el formulario de contacto, usamos tus datos únicamente para responderte.</p>
         </details>
         <details class="border-bottom py-3">
-            <summary class="fw-semibold">¿Qué fiabilidad tiene el resultado?</summary>
-            <p class="mt-2 mb-0 text-muted">Es un valor de referencia: aplica a tu negocio los múltiplos a los que cotizan las empresas de tu sector, sin ajustes. Sirve para saber en qué orden de magnitud estás, no para fijar un precio cerrado. Un negocio que no cotiza en bolsa suele valer menos que esa referencia, por su tamaño y porque es más difícil de vender.</p>
+            <summary class="fw-semibold">¿Quién puede usar la calculadora?</summary>
+            <p class="mt-2 mb-0 text-muted">Cualquier empresa o negocio: autónomos, sociedades, comercios, bares, despachos o empresas industriales. Solo necesitas el sector y las cifras de tu último ejercicio. Tampoco hace falta que quieras vender: sirve igual para preparar una jubilación, la entrada o salida de un socio o una herencia. En negocios patrimoniales, como los inmobiliarios, el resultado es menos útil, porque se valoran sobre todo por sus activos.</p>
         </details>
         <details class="border-bottom py-3">
-            <summary class="fw-semibold">¿Sirve para calcular el precio de un traspaso?</summary>
-            <p class="mt-2 mb-0 text-muted">Sí, como punto de partida. En un traspaso se vende el negocio en funcionamiento (clientela, instalaciones, licencias y, a veces, el contrato del local), así que la cifra que más te interesa es el valor del negocio antes de deudas. A partir de ahí, el precio final depende de lo que se incluya y de la negociación.</p>
+            <summary class="fw-semibold">¿Cómo funciona la calculadora y qué fiabilidad tiene?</summary>
+            <p class="mt-2 mb-0 text-muted">Multiplica tu EBITDA (o tus ventas, si el EBITDA es negativo) por el múltiplo al que cotizan las empresas de tu sector, según el <a href="https://acpartners.es/multiplos-valoracion-sector/">Observatorio de múltiplos de AC Partners</a>, que se actualiza cada trimestre. Después resta la deuda y suma la caja (lo tienes paso a paso en <a href="#calcNumeros">¿De dónde salen los números?</a>). El resultado es un valor de referencia, sin ajustes: te dice en qué orden de magnitud está tu negocio, no un precio cerrado. Un negocio que no cotiza en bolsa suele valer menos que esa referencia, por su tamaño y porque es más difícil de vender.</p>
         </details>
         <details class="border-bottom py-3">
-            <summary class="fw-semibold">¿Y si mi negocio tiene el EBITDA negativo o no lo conozco?</summary>
-            <p class="mt-2 mb-0 text-muted">Si el EBITDA es negativo, la calculadora usa solo las ventas. Si no lo conoces, pídeselo a tu gestor: es el resultado de explotación de tu cuenta de resultados más las amortizaciones.</p>
+            <summary class="fw-semibold">¿Sirve para saber cuánto pedir por un traspaso?</summary>
+            <p class="mt-2 mb-0 text-muted">Sí, como punto de partida. En un traspaso de negocio se vende el negocio en funcionamiento (clientela, instalaciones, licencias y, a veces, el contrato del local), así que la cifra que más te interesa es el valor del negocio antes de deudas. El precio final depende de lo que se incluya y de la negociación. Lo explicamos con ejemplos en <a href="/blog/cuanto-pedir-por-un-traspaso">cuánto pedir por un traspaso</a>.</p>
+        </details>
+        <details class="border-bottom py-3">
+            <summary class="fw-semibold">¿Qué es el EBITDA y qué pasa si es negativo o no lo conozco?</summary>
+            <p class="mt-2 mb-0 text-muted">El EBITDA es el resultado de explotación de tu cuenta de resultados más las amortizaciones: lo que gana el negocio con su actividad, antes de intereses, impuestos y amortizaciones. Si no lo conoces, pídeselo a tu gestor. Si es negativo, la calculadora usa solo las ventas.</p>
         </details>
         <details class="border-bottom py-3">
             <summary class="fw-semibold">¿En qué se diferencia de una valoración profesional?</summary>
             <p class="mt-2 mb-0 text-muted">La calculadora aplica a tus cifras los múltiplos de las cotizadas de tu sector, sin ajustes. Una valoración profesional analiza tu empresa a fondo (cuentas normalizadas, previsiones, riesgos) y se documenta en un informe. Si quieres entender cómo se hace, AC Partners lo explica en su <a href="https://acpartners.es/valoracion-de-empresas-guia-tecnica/">guía de valoración de empresas</a>.</p>
         </details>
         <details class="border-bottom py-3">
-            <summary class="fw-semibold">¿Qué hago después de conocer el valor?</summary>
-            <p class="mt-2 mb-0 text-muted">Si quieres vender o traspasar, puedes publicar tu anuncio gratis en Pymemarket con un precio realista. Si prefieres una valoración ajustada a tu caso, rellena el formulario de esta página y te contactamos.</p>
+            <summary class="fw-semibold">¿Quién compra negocios en Pymemarket?</summary>
+            <p class="mt-2 mb-0 text-muted">Cualquier persona puede consultar los anuncios: emprendedores que prefieren comprar un negocio que ya funciona en lugar de empezar de cero, profesionales del sector que quieren crecer e inversores particulares. Los interesados escriben a través del anuncio y el mensaje nos llega primero a nosotros, así que tus datos de contacto no se publican. Si tu empresa es mediana y prefieres que un profesional busque comprador y lleve la negociación, <a href="https://acpartners.es/service/venta-empresas/">AC Partners</a> se dedica a la intermediación en la venta de empresas.</p>
+        </details>
+        <details class="border-bottom py-3">
+            <summary class="fw-semibold">¿Qué hago después de saber cuánto vale mi negocio?</summary>
+            <p class="mt-2 mb-0 text-muted">Si quieres vender tu negocio o traspasarlo, también por jubilación, puedes <a href="{{ url_for('publicar') }}">publicar tu anuncio gratis en Pymemarket</a> con un precio realista. Te ayudará nuestra guía sobre <a href="/blog/como-vender-un-negocio">cómo vender un negocio</a>, paso a paso. Si prefieres una valoración ajustada a tu caso, rellena el formulario de esta página y te contactamos.</p>
         </details>
     </div>
 </section>
