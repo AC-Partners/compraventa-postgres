@@ -152,7 +152,7 @@
         </div>
     </div>
 
-    <div class="col-lg-7">
+    <div class="col-lg-7 d-none d-lg-block" id="calcColResultado">
         <div class="card p-4 shadow-sm h-100">
             <div id="calcVacio" class="text-muted text-center my-auto py-5">
                 <i class="bi bi-bar-chart-line display-4 d-block mb-3"></i>
@@ -191,16 +191,6 @@
     </div>
 </div>
 
-<div class="card p-4 shadow-sm mt-4">
-    <p class="calc-ayuda text-muted mb-0">
-        <i class="bi bi-info-circle me-1"></i>Resultado de referencia, calculado con múltiplos de empresas cotizadas y sin ajustes. Para valorar una pyme es necesario aplicar diferentes ajustes
-        (tamaño, iliquidez, personas clave, concentración de clientes, previsiones, activos no operativos y situación concreta de la operación).
-        Si te interesa, <a href="#solicitar">rellena el formulario de contacto</a> y ajustaremos la valoración a tu caso particular.
-        Si necesitas un informe completo, consulta la <a href="https://acpartners.es/service/valoracion-de-empresas/">valoración profesional de tu empresa con AC Partners</a>.
-        Múltiplos de {{ "{:,}".format(calc.empresas).replace(",", ".") }} cotizadas europeas, datos a {{ calc.fecha_datos[8:10] }}/{{ calc.fecha_datos[5:7] }}/{{ calc.fecha_datos[0:4] }}. Fuente: <a href="https://acpartners.es/multiplos-valoracion-sector/">Observatorio de múltiplos de AC Partners</a>, que se actualiza cada trimestre.
-    </p>
-</div>
-
 <div class="card p-4 shadow-sm mx-auto mt-4" style="max-width: 600px;" id="solicitar">
     <h2 class="h4 text-center text-primary">¿Necesitas una valoración profesional?</h2>
     <p class="text-center text-muted">
@@ -235,7 +225,7 @@
 
 <section class="card p-4 shadow-sm mt-4 calc-guia" aria-labelledby="guiaTitulo">
     <h2 id="guiaTitulo" class="h4 text-primary">Cómo funciona la calculadora del valor de una empresa</h2>
-    <p>Para saber cuánto vale un negocio, lo más habitual es mirar cuánto paga el mercado por empresas parecidas. La calculadora hace justo eso: toma el sector que eliges y aplica a tus cifras los <strong>múltiplos a los que cotizan las empresas de ese sector</strong>. En un minuto tienes una cifra de referencia para decidir qué precio pedir si quieres vender o traspasar.</p>
+    <p>Para saber cuánto vale un negocio, lo más habitual es mirar cuánto paga el mercado por empresas parecidas. La calculadora hace justo eso: toma el sector que eliges y aplica a tus cifras los <strong>múltiplos a los que cotizan las empresas de ese sector</strong>, según el <a href="https://acpartners.es/multiplos-valoracion-sector/">Observatorio de múltiplos de AC Partners</a> ({{ "{:,}".format(calc.empresas).replace(",", ".") }} cotizadas europeas, datos a {{ calc.fecha_datos[8:10] }}/{{ calc.fecha_datos[5:7] }}/{{ calc.fecha_datos[0:4] }}, actualizado cada trimestre). En un minuto tienes una cifra de referencia para decidir qué precio pedir si quieres vender o traspasar.</p>
     <ol>
         <li><strong>Elige el sector</strong> más parecido a tu actividad. Cada sector tiene su propio múltiplo: no vale lo mismo un restaurante que una empresa de software.</li>
         <li><strong>Introduce las cifras del último año</strong>: ventas, EBITDA y, si quieres, beneficio, deuda financiera y caja. Las encuentras en tu cuenta de resultados y en tu balance.</li>
@@ -250,7 +240,7 @@
         <li><strong>Cómo de estables son las cifras</strong>: unas ventas que crecen y unos márgenes constantes valen más que un buen año aislado.</li>
         <li><strong>La forma de pago</strong>: aplazar una parte del precio puede ayudarte a cerrar la venta antes.</li>
     </ul>
-    <p>Cuando tengas una cifra razonable, puedes <a href="{{ url_for('publicar') }}">publicar tu anuncio gratis en Pymemarket</a> o pedirnos que ajustemos la valoración a tu caso.</p>
+    <p>Cuando tengas una cifra razonable, puedes <a href="{{ url_for('publicar') }}">publicar tu anuncio gratis en Pymemarket</a> o <a href="#solicitar">rellenar el formulario de contacto</a> para que ajustemos la valoración a tu caso. Si necesitas un informe completo, consulta la <a href="https://acpartners.es/service/valoracion-de-empresas/">valoración profesional de tu empresa con AC Partners</a>.</p>
 
     <h2 class="h4 text-primary mt-4">Preguntas frecuentes</h2>
     <div class="calc-faq">
@@ -367,6 +357,7 @@
             '<td class="text-end">' + fX.format(s[m + '_p75']) + 'x</td>' +
             '<td class="text-end">' + eur(c(r.mediana)) + '</td></tr>').join('');
 
+        $('calcColResultado').classList.remove('d-none');
         $('calcVacio').classList.add('d-none');
         $('calcResultado').style.display = 'block';
 
