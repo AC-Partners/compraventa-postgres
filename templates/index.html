@@ -60,7 +60,15 @@
     <div class="text-center"><a href="#anuncios" class="fw-semibold text-decoration-none" data-cta="ver_anuncios">o mira los anuncios publicados <i class="bi bi-arrow-down"></i></a></div>
 </div>
 
-<form method="GET" action="{{ url_for('index') }}" class="mb-4">
+{# En móvil los filtros van plegados tras un botón; en escritorio se ven siempre. Si hay filtros aplicados, se abren. #}
+{% set filtros_activos = request.args.get('actividad') or request.args.get('sector') or request.args.get('provincia') or request.args.get('max_precio') or request.args.get('min_facturacion_slider') %}
+<div class="d-md-none mb-3">
+    <button class="btn btn-outline-primary w-100" type="button" data-bs-toggle="collapse" data-bs-target="#filtrosAnuncios"
+            aria-expanded="{{ 'true' if filtros_activos else 'false' }}" aria-controls="filtrosAnuncios">
+        <i class="bi bi-funnel me-1"></i> Filtrar por actividad, provincia o precio
+    </button>
+</div>
+<form method="GET" action="{{ url_for('index') }}" class="mb-4 collapse d-md-block{{ ' show' if filtros_activos }}" id="filtrosAnuncios">
     <div class="card p-3 shadow-sm mb-4">
         <div class="row g-3 align-items-end">
 
