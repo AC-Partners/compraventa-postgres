@@ -34,6 +34,38 @@
   },
   {
    "@type": "Question",
+   "name": "¿Tengo que querer vender mi negocio para usar la calculadora?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "No. Puedes usarla solo para saber cuánto vale tu negocio: para planificar una jubilación, la entrada o salida de un socio, una herencia o simplemente por curiosidad. Calcular el valor no te compromete a nada."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "¿Qué negocios pueden usar la calculadora?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Cualquiera: autónomos, sociedades, comercios, bares, despachos o empresas industriales. No pide NIF ni registro, solo el sector y las cifras de tu último ejercicio. En negocios patrimoniales, como los inmobiliarios, el resultado es menos útil, porque se valoran sobre todo por sus activos."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "¿De dónde sale el resultado de la calculadora?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Multiplica tu EBITDA (o tus ventas, si el EBITDA es negativo) por el múltiplo al que cotizan las empresas de tu sector, según el Observatorio de múltiplos de AC Partners, que se actualiza cada trimestre. Así obtiene el valor del negocio; después resta la deuda financiera y suma la caja para llegar al valor de las participaciones. Lo tienes explicado paso a paso en el apartado «¿De dónde salen los números?»."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "¿Mis datos son confidenciales?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Sí. El cálculo se hace en tu navegador y tus cifras no se guardan. Solo contamos de forma anónima cuántas veces se usa la calculadora, con el sector elegido y un tramo aproximado de ventas, sin nada que te identifique. Si rellenas el formulario de contacto, tus datos los usamos únicamente para responderte."
+   }
+  },
+  {
+   "@type": "Question",
    "name": "¿Qué fiabilidad tiene el resultado?",
    "acceptedAnswer": {
     "@type": "Answer",
@@ -62,6 +94,14 @@
    "acceptedAnswer": {
     "@type": "Answer",
     "text": "La calculadora aplica a tus cifras los múltiplos de las cotizadas de tu sector, sin ajustes. Una valoración profesional analiza tu empresa a fondo (cuentas normalizadas, previsiones, riesgos) y se documenta en un informe. Si quieres entender cómo se hace, AC Partners lo explica en su guía de valoración de empresas."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "¿Quién compra negocios en Pymemarket?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Cualquier persona puede consultar los anuncios: emprendedores que prefieren comprar un negocio que ya funciona en lugar de empezar de cero, profesionales del sector que quieren crecer e inversores particulares. Los interesados escriben a través del anuncio y el mensaje nos llega primero a nosotros, así que tus datos de contacto no se publican. Si tu empresa es mediana y prefieres que un profesional busque comprador y lleve la negociación, AC Partners se dedica a la intermediación en la venta de empresas."
    }
   },
   {
@@ -176,7 +216,7 @@
 </div>
 
 <div class="card p-4 shadow-sm mt-4">
-    <h2 class="h5">¿De dónde salen los números?</h2>
+    <h2 id="calcNumeros" class="h5">¿De dónde salen los números?</h2>
     <div class="accordion accordion-flush" id="calcMetodo">
         <div class="accordion-item">
             <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#m1">1. Múltiplos del sector</button></h3>
@@ -288,6 +328,22 @@
             <p class="mt-2 mb-0 text-muted">Sí. Es gratuita, no pide registro y no guarda tus cifras. Solo si rellenas el formulario de contacto adjuntamos los datos que has introducido para poder ayudarte.</p>
         </details>
         <details class="border-bottom py-3">
+            <summary class="fw-semibold">¿Tengo que querer vender mi negocio para usar la calculadora?</summary>
+            <p class="mt-2 mb-0 text-muted">No. Puedes usarla solo para saber cuánto vale tu negocio: para planificar una jubilación, la entrada o salida de un socio, una herencia o simplemente por curiosidad. Calcular el valor no te compromete a nada.</p>
+        </details>
+        <details class="border-bottom py-3">
+            <summary class="fw-semibold">¿Qué negocios pueden usar la calculadora?</summary>
+            <p class="mt-2 mb-0 text-muted">Cualquiera: autónomos, sociedades, comercios, bares, despachos o empresas industriales. No pide NIF ni registro, solo el sector y las cifras de tu último ejercicio. En negocios patrimoniales, como los inmobiliarios, el resultado es menos útil, porque se valoran sobre todo por sus activos.</p>
+        </details>
+        <details class="border-bottom py-3">
+            <summary class="fw-semibold">¿De dónde sale el resultado de la calculadora?</summary>
+            <p class="mt-2 mb-0 text-muted">Multiplica tu EBITDA (o tus ventas, si el EBITDA es negativo) por el múltiplo al que cotizan las empresas de tu sector, según el <a href="https://acpartners.es/multiplos-valoracion-sector/">Observatorio de múltiplos de AC Partners</a>, que se actualiza cada trimestre. Así obtiene el valor del negocio; después resta la deuda financiera y suma la caja para llegar al valor de las participaciones. Lo tienes explicado paso a paso en <a href="#calcNumeros">¿De dónde salen los números?</a></p>
+        </details>
+        <details class="border-bottom py-3">
+            <summary class="fw-semibold">¿Mis datos son confidenciales?</summary>
+            <p class="mt-2 mb-0 text-muted">Sí. El cálculo se hace en tu navegador y tus cifras no se guardan. Solo contamos de forma anónima cuántas veces se usa la calculadora, con el sector elegido y un tramo aproximado de ventas, sin nada que te identifique. Si rellenas el formulario de contacto, tus datos los usamos únicamente para responderte.</p>
+        </details>
+        <details class="border-bottom py-3">
             <summary class="fw-semibold">¿Qué fiabilidad tiene el resultado?</summary>
             <p class="mt-2 mb-0 text-muted">Es un valor de referencia: aplica a tu negocio los múltiplos a los que cotizan las empresas de tu sector, sin ajustes. Sirve para saber en qué orden de magnitud estás, no para fijar un precio cerrado. Un negocio que no cotiza en bolsa suele valer menos que esa referencia, por su tamaño y porque es más difícil de vender.</p>
         </details>
@@ -302,6 +358,10 @@
         <details class="border-bottom py-3">
             <summary class="fw-semibold">¿En qué se diferencia de una valoración profesional?</summary>
             <p class="mt-2 mb-0 text-muted">La calculadora aplica a tus cifras los múltiplos de las cotizadas de tu sector, sin ajustes. Una valoración profesional analiza tu empresa a fondo (cuentas normalizadas, previsiones, riesgos) y se documenta en un informe. Si quieres entender cómo se hace, AC Partners lo explica en su <a href="https://acpartners.es/valoracion-de-empresas-guia-tecnica/">guía de valoración de empresas</a>.</p>
+        </details>
+        <details class="border-bottom py-3">
+            <summary class="fw-semibold">¿Quién compra negocios en Pymemarket?</summary>
+            <p class="mt-2 mb-0 text-muted">Cualquier persona puede consultar los anuncios: emprendedores que prefieren comprar un negocio que ya funciona en lugar de empezar de cero, profesionales del sector que quieren crecer e inversores particulares. Los interesados escriben a través del anuncio y el mensaje nos llega primero a nosotros, así que tus datos de contacto no se publican. Si tu empresa es mediana y prefieres que un profesional busque comprador y lleve la negociación, <a href="https://acpartners.es/service/venta-empresas/">AC Partners</a> se dedica a la intermediación en la venta de empresas.</p>
         </details>
         <details class="border-bottom py-3">
             <summary class="fw-semibold">¿Qué hago después de conocer el valor?</summary>
