@@ -192,30 +192,12 @@
 </div>
 
 <div class="card p-4 shadow-sm mt-4">
-    <h2 id="calcNumeros" class="h5">¿De dónde salen los números?</h2>
-    <div class="accordion accordion-flush" id="calcMetodo">
-        <div class="accordion-item">
-            <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#m1">1. Múltiplos del sector</button></h3>
-            <div id="m1" class="accordion-collapse collapse" data-bs-parent="#calcMetodo"><div class="accordion-body">
-                Usamos múltiplos de valoración por sector de
-                {{ "{:,}".format(calc.empresas).replace(",", ".") }} empresas cotizadas europeas con capitalización superior a 100 M€, agrupadas en {{ calc.sectores|length }} sectores,
-                con datos de los últimos doce meses a {{ calc.fecha_datos[8:10] }}/{{ calc.fecha_datos[5:7] }}/{{ calc.fecha_datos[0:4] }}. Se toma la mediana y, para el rango, el primer y el tercer cuartil.
-                Se actualiza cada trimestre.
-            </div></div>
-        </div>
-        <div class="accordion-item">
-            <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#m4">2. Del valor de empresa al valor de las participaciones</button></h3>
-            <div id="m4" class="accordion-collapse collapse" data-bs-parent="#calcMetodo"><div class="accordion-body">
-                Valor de empresa = múltiplo del sector × EBITDA (o × ventas). Valor de las participaciones = valor de empresa − deuda financiera + caja.
-                El PER ya da directamente el valor de las participaciones. El resultado principal sale del EV/EBITDA; EV/Ventas y PER se muestran como contraste.
-            </div></div>
-        </div>
-    </div>
-    <p class="calc-ayuda text-muted mt-3 mb-0">
+    <p class="calc-ayuda text-muted mb-0">
         <i class="bi bi-info-circle me-1"></i>Resultado de referencia, calculado con múltiplos de empresas cotizadas y sin ajustes. Para valorar una pyme es necesario aplicar diferentes ajustes
         (tamaño, iliquidez, personas clave, concentración de clientes, previsiones, activos no operativos y situación concreta de la operación).
         Si te interesa, <a href="#solicitar">rellena el formulario de contacto</a> y ajustaremos la valoración a tu caso particular.
         Si necesitas un informe completo, consulta la <a href="https://acpartners.es/service/valoracion-de-empresas/">valoración profesional de tu empresa con AC Partners</a>.
+        Múltiplos de {{ "{:,}".format(calc.empresas).replace(",", ".") }} cotizadas europeas, datos a {{ calc.fecha_datos[8:10] }}/{{ calc.fecha_datos[5:7] }}/{{ calc.fecha_datos[0:4] }}. Fuente: <a href="https://acpartners.es/multiplos-valoracion-sector/">Observatorio de múltiplos de AC Partners</a>, que se actualiza cada trimestre.
     </p>
 </div>
 
@@ -260,33 +242,6 @@
         <li><strong>Pulsa «Calcular valor»</strong>. Verás un valor central y un rango, el que va del primer al tercer cuartil de las empresas del sector.</li>
     </ol>
 
-    <h2 class="h4 text-primary mt-4">Múltiplos por sector que usa la calculadora</h2>
-    <p>Son los múltiplos medianos de las cotizadas europeas de cada sector. El EV/EBITDA indica cuántas veces su resultado de explotación paga el mercado por una empresa; el EV/Ventas, cuántas veces su facturación.</p>
-    <div class="table-responsive">
-        <table class="table table-sm calc-tabla align-middle">
-            <thead><tr><th scope="col">Sector</th><th scope="col" class="text-end">EV/EBITDA (mediana)</th><th scope="col" class="text-end">Rango central</th><th scope="col" class="text-end">EV/Ventas</th></tr></thead>
-            <tbody>
-            {% for s in calc.sectores if s.ev_ebitda_mediana %}
-                <tr>
-                    <td>{{ s.sector }}</td>
-                    <td class="text-end">{{ "%.1f"|format(s.ev_ebitda_mediana)|replace(".", ",") }}x</td>
-                    <td class="text-end">{% if s.ev_ebitda_p25 and s.ev_ebitda_p75 %}{{ "%.1f"|format(s.ev_ebitda_p25)|replace(".", ",") }}x – {{ "%.1f"|format(s.ev_ebitda_p75)|replace(".", ",") }}x{% endif %}</td>
-                    <td class="text-end">{% if s.ev_ventas_mediana %}{{ "%.1f"|format(s.ev_ventas_mediana)|replace(".", ",") }}x{% endif %}</td>
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    <p class="calc-ayuda text-muted">Datos a {{ calc.fecha_datos[8:10] }}/{{ calc.fecha_datos[5:7] }}/{{ calc.fecha_datos[0:4] }}. Fuente: <a href="https://acpartners.es/multiplos-valoracion-sector/">Observatorio de múltiplos de AC Partners</a>, que se actualiza cada trimestre.</p>
-
-    <h2 class="h4 text-primary mt-4">Ejemplo: cuánto vale un negocio con 120.000 € de EBITDA</h2>
-    <p><em>Ejemplo ilustrativo, con cifras redondas.</em> Una empresa de servicios gana 120.000 € de EBITDA al año, debe 200.000 € al banco y tiene 50.000 € en caja.</p>
-    <ul>
-        <li>Si el múltiplo de su sector fuera de 8 veces el EBITDA, el <strong>valor del negocio</strong> sería de 120.000 × 8 = 960.000 €.</li>
-        <li>Restando la deuda y sumando la caja, el <strong>valor de las participaciones</strong> quedaría en 960.000 − 200.000 + 50.000 = 810.000 €.</li>
-    </ul>
-    <p>Esa es la referencia de mercado. Como el negocio no cotiza en bolsa, es más pequeño y depende más de su dueño, un comprador normalmente pagará menos. Cuánto menos depende de cada caso.</p>
-
     <h2 class="h4 text-primary mt-4">Valor de referencia, precio de venta y traspaso</h2>
     <p>El resultado de la calculadora no es todavía el precio de venta. Para llegar a él influyen otras cosas:</p>
     <ul>
@@ -309,7 +264,7 @@
         </details>
         <details class="border-bottom py-3">
             <summary class="fw-semibold">¿Cómo funciona la calculadora y qué fiabilidad tiene?</summary>
-            <p class="mt-2 mb-0 text-muted">Multiplica tu EBITDA (o tus ventas, si el EBITDA es negativo) por el múltiplo al que cotizan las empresas de tu sector, según el <a href="https://acpartners.es/multiplos-valoracion-sector/">Observatorio de múltiplos de AC Partners</a>, que se actualiza cada trimestre. Después resta la deuda y suma la caja (lo tienes paso a paso en <a href="#calcNumeros">¿De dónde salen los números?</a>). El resultado es un valor de referencia, sin ajustes: te dice en qué orden de magnitud está tu negocio, no un precio cerrado. Un negocio que no cotiza en bolsa suele valer menos que esa referencia, por su tamaño y porque es más difícil de vender.</p>
+            <p class="mt-2 mb-0 text-muted">Multiplica tu EBITDA (o tus ventas, si el EBITDA es negativo) por el múltiplo al que cotizan las empresas de tu sector, según el <a href="https://acpartners.es/multiplos-valoracion-sector/">Observatorio de múltiplos de AC Partners</a>, que se actualiza cada trimestre. Después resta la deuda y suma la caja. El resultado es un valor de referencia, sin ajustes: te dice en qué orden de magnitud está tu negocio, no un precio cerrado. Un negocio que no cotiza en bolsa suele valer menos que esa referencia, por su tamaño y porque es más difícil de vender.</p>
         </details>
         <details class="border-bottom py-3">
             <summary class="fw-semibold">¿Sirve para saber cuánto pedir por un traspaso?</summary>
