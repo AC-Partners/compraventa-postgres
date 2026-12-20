@@ -380,6 +380,42 @@ def nombre_producto_schema(tipo_negocio, ubicacion):
     return recortar_texto(tipo + sufijo, SCHEMA_NAME_MAX)
 
 
+TITULO_SEO_MAX = 70  # longitud máxima del <title> de las fichas (Google corta hacia los 60-70)
+PALABRAS_COLGANTES = {'y', 'e', 'o', 'u', 'de', 'del', 'en', 'con', 'para', 'por', 'a', 'al', 'el', 'la', 'los', 'las', 'un', 'una', 'que'}
+
+
+@app.template_filter('lugar')
+def nombre_lugar(ubicacion):
+    """Ubicación con mayúsculas: respeta la que ya viene bien escrita ("Santa Cruz de Tenerife")
+    y solo capitaliza si viene toda en minúsculas ("barcelona" -> "Barcelona")."""
+    lugar = ' '.join((ubicacion or '').split())
+    if not lugar:
+        return 'España'
+    return lugar.title() if lugar == lugar.lower() else lugar
+
+
+def titulo_seo_anuncio(tipo_negocio, ubicacion):
+    """<title> de la ficha: '<tipo> en venta en <Ubicación> | Pymemarket', como mucho TITULO_SEO_MAX caracteres.
+    Si el tipo de negocio es largo se recorta por palabras (sin dejar 'y', 'de', 'con'... al final).
+    El H1 y el texto visible del anuncio no cambian."""
+    tipo = ' '.join((tipo_negocio or '').split()) or 'Negocio'
+    lugar = nombre_lugar(ubicacion)
+    sufijo = f" en venta en {lugar} | Pymemarket"
+    if len(tipo) + len(sufijo) <= TITULO_SEO_MAX:
+        return tipo + sufijo
+    disponible = TITULO_SEO_MAX - len(sufijo)
+    if disponible < 20:
+        sufijo = " en venta | Pymemarket"
+        disponible = TITULO_SEO_MAX - len(sufijo)
+    palabras = recortar_texto(tipo, disponible).split()
+    while len(palabras) > 1 and palabras[-1].lower().strip(',.;:-–—(/') in PALABRAS_COLGANTES | {''}:
+        palabras.pop()
+    return ' '.join(palabras).rstrip(' ,.;:-–—(/') + sufijo
+
+
+app.jinja_env.globals['titulo_seo_anuncio'] = titulo_seo_anuncio
+
+
 def allowed_file(filename):
     return '.' in filename and \
            filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
@@ -504,14 +540,25 @@ PARAMETROS_FILTRO = ('actividad', 'sector', 'provincia', 'min_facturacion_slider
 SECTORES_NOINDEX = {'otros'}
 
 
+def titulo_provincia(provincia):
+    """Incluye «empresas» (búsquedas «venta de empresas <ciudad>» en Search Console) si cabe en 70 caracteres."""
+    titulo = f"Traspasos en {provincia}: negocios y empresas en venta | Pymemarket"
+    return titulo if len(titulo) <= TITULO_SEO_MAX else f"Traspasos en {provincia}: negocios en venta | Pymemarket"
+
+
+def titulo_sector(actividad):
+    titulo = f"Negocios de {actividad.lower()} en venta y traspaso | Pymemarket"
+    return titulo if len(titulo) <= TITULO_SEO_MAX else f"Negocios de {actividad.lower()} en venta | Pymemarket"
+
+
 @app.route('/negocios-en-venta/<slug>')
 def listado_provincia(slug):
     provincia = provincia_por_slug(slug)
     if not provincia:
         return render_template('404.html'), 404
     seo = {
-        'title': f"Traspasos en {provincia}: negocios en venta | Pymemarket",
-        'description': f"Traspasos y negocios en venta en {provincia}. Consulta precio y facturación y contacta directamente con el vendedor en Pyme Market.",
+        'title': titulo_provincia(provincia),
+        'description': f"Traspasos, negocios y empresas en venta en {provincia}, con el precio y la facturación de cada anuncio para que compares.",
         'h1': f"Traspasos y negocios en venta en {provincia}",
         'intro': f"<strong>Traspasos de negocios en {provincia}</strong> y negocios en venta. ¿Tienes un negocio en {provincia}? Publica tu traspaso gratis o calcula cuánto vale.",
         'breadcrumb': provincia,
@@ -527,8 +574,8 @@ def listado_actividad(slug):
     if not actividad:
         return render_template('404.html'), 404
     seo = {
-        'title': f"Negocios de {actividad} en venta y traspaso | Pymemarket",
-        'description': f"Negocios de {actividad.lower()} en venta y traspaso en España. Compara precio y facturación y contacta con el vendedor en Pyme Market.",
+        'title': titulo_sector(actividad),
+        'description': f"Negocios de {actividad.lower()} en venta y traspaso en toda España, con el precio y la facturación de cada anuncio.",
         'h1': f"Negocios de {actividad} en venta",
         'intro': f"Negocios y traspasos del sector <strong>{actividad}</strong> en toda España. ¿Quieres vender un negocio de {actividad.lower()}? Publica tu anuncio gratis o calcula cuánto vale.",
         'breadcrumb': actividad,
@@ -1530,6 +1577,42 @@ def enlazar_observatorio_blog(cur):
     cur.execute("INSERT INTO blog_migraciones (nombre) VALUES ('observatorio-2026-11-30')")
 
 
+# Títulos SEO de artículos antiguos (revisión de metatítulos, 20 dic 2026). Solo cambian seo_title y seo_description.
+METAS_BLOG = {
+    '5-errores-al-valorar-negocio': {
+        'seo_title': '5 errores al poner precio a tu negocio (y cómo evitarlos) | Pymemarket',
+        'seo_description': 'Los 5 errores más comunes al poner precio a tu negocio y cómo evitarlos para venderlo o traspasarlo a un precio razonable.',
+    },
+    'venta-empresa-familiar-sevilla-estrategia-pymemarket': {
+        'seo_title': 'Vender un negocio familiar en Sevilla: cómo anunciarlo | Pymemarket',
+        'seo_description': 'Cómo preparar el anuncio para vender un negocio familiar en Sevilla: qué contar, qué datos dar y cómo atraer compradores serios.',
+    },
+}
+
+
+def actualizar_metas_blog(cur):
+    """Aplica METAS_BLOG una sola vez, guardando antes una copia completa de cada artículo."""
+    cur.execute("CREATE TABLE IF NOT EXISTS blog_migraciones (nombre TEXT PRIMARY KEY, fecha TIMESTAMPTZ DEFAULT NOW())")
+    cur.execute("SELECT 1 FROM blog_migraciones WHERE nombre = 'metas-2026-12-20'")
+    if cur.fetchone():
+        return
+    cur.execute("CREATE TABLE IF NOT EXISTS blog_posts_copia AS SELECT * FROM blog_posts WHERE FALSE")
+    cur.execute("ALTER TABLE blog_posts_copia ADD COLUMN IF NOT EXISTS copiado_en TIMESTAMPTZ DEFAULT NOW()")
+    cur.execute("ALTER TABLE blog_posts_copia ADD COLUMN IF NOT EXISTS motivo TEXT")
+    cur.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'blog_posts' ORDER BY ordinal_position")
+    columnas = ', '.join(c[0] for c in cur.fetchall())
+    for slug, nuevo in METAS_BLOG.items():
+        cur.execute("SELECT id FROM blog_posts WHERE slug = %s", (slug,))
+        fila = cur.fetchone()
+        if not fila:
+            continue
+        cur.execute(f"INSERT INTO blog_posts_copia ({columnas}, motivo) SELECT {columnas}, 'metas-2026-12-20' FROM blog_posts WHERE id = %s", (fila[0],))
+        cur.execute("UPDATE blog_posts SET seo_title = %s, seo_description = %s, updated_at = NOW() WHERE id = %s",
+                    (nuevo['seo_title'], nuevo['seo_description'], fila[0]))
+        print(f"INFO Blog: título SEO actualizado en {slug} (copia en blog_posts_copia).")
+    cur.execute("INSERT INTO blog_migraciones (nombre) VALUES ('metas-2026-12-20')")
+
+
 def retitular_blog_antiguo(cur):
     """Cambia una sola vez los títulos de los artículos antiguos, guardando antes una copia completa."""
     import html as _html
@@ -1582,6 +1665,7 @@ def preparar_blog():
             try:
                 retitular_blog_antiguo(cur)
                 enlazar_observatorio_blog(cur)
+                actualizar_metas_blog(cur)
                 cur.execute("RELEASE SAVEPOINT retitular")
             except Exception as e:
                 cur.execute("ROLLBACK TO SAVEPOINT retitular")

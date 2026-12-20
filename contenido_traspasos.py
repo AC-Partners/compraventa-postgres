@@ -31,7 +31,7 @@ def _ac(url, texto):
 # GUÍA: /traspaso-de-negocios
 # ---------------------------------------------------------------
 GUIA_SEO = {
-    'title': 'Traspaso de negocios: qué es, cómo hacerlo y traspasos en venta | Pymemarket',
+    'title': 'Traspaso de negocios: qué es, cómo hacerlo y anuncios | Pymemarket',
     'description': ('Qué incluye un traspaso de negocio, cómo hacerlo paso a paso, qué revisar del local, el contrato, '
                     'los impuestos y los trabajadores. Y traspasos en venta en toda España.'),
     'h1': 'Traspaso de negocios: guía completa y traspasos en venta',
@@ -176,8 +176,8 @@ TRASPASOS_ACTIVIDAD = {
         'nombre': 'Bares y cafeterías',
         'sectores': ['Bares y Cafeterías'],
         'title': 'Traspaso de bares y cafeterías en venta | Pymemarket',
-        'description': ('Traspasos de bares y cafeterías en toda España: precio, facturación y contacto directo con el '
-                        'vendedor. Qué revisar antes de comprar un bar en traspaso.'),
+        'description': ('Traspasos de bares y cafeterías en toda España, con precio y facturación de cada anuncio. '
+                        'Qué revisar antes de comprar un bar en traspaso.'),
         'h1': 'Traspaso de bares y cafeterías',
         'intro': ('Bares y cafeterías en <strong>traspaso</strong> y en venta en toda España. Compara precio y facturación '
                   'y contacta con el vendedor. ¿Tienes un bar? Publica tu traspaso gratis.'),
@@ -209,7 +209,7 @@ TRASPASOS_ACTIVIDAD = {
         'nombre': 'Restaurantes',
         'sectores': ['Restaurantes'],
         'title': 'Traspaso de restaurantes en venta | Pymemarket',
-        'description': ('Restaurantes en traspaso y en venta en toda España: precio, facturación y contacto con el vendedor. '
+        'description': ('Restaurantes en traspaso y en venta en toda España, con precio y facturación de cada anuncio. '
                         'Qué revisar de la cocina, la licencia y el local.'),
         'h1': 'Traspaso de restaurantes',
         'intro': ('Restaurantes en <strong>traspaso</strong> y en venta en toda España. Compara precio y facturación y '
@@ -238,8 +238,8 @@ TRASPASOS_ACTIVIDAD = {
         'nombre': 'Peluquerías y centros de estética',
         'sectores': ['Peluquerías', 'Salones de Belleza', 'Barberías', 'Centros de Estética', 'Spas'],
         'title': 'Traspaso de peluquerías y centros de estética | Pymemarket',
-        'description': ('Peluquerías, barberías y centros de estética en traspaso y en venta en toda España. Compara precio '
-                        'y facturación y contacta con el vendedor.'),
+        'description': ('Peluquerías, barberías y centros de estética en traspaso y en venta en toda España. Compara el precio '
+                        'y la facturación de cada anuncio.'),
         'h1': 'Traspaso de peluquerías y centros de estética',
         'intro': ('Peluquerías, barberías, salones de belleza y centros de estética en <strong>traspaso</strong> y en venta. '
                   'Compara precio y facturación y contacta con el vendedor. ¿Tienes un salón? Publica tu traspaso gratis.'),
@@ -266,9 +266,9 @@ TRASPASOS_ACTIVIDAD = {
     'clinica': {
         'nombre': 'Clínicas',
         'sectores': ['Clínicas', 'Fisioterapia y Masaje'],
-        'title': 'Traspaso de clínicas dentales, de fisioterapia y veterinarias | Pymemarket',
-        'description': ('Clínicas en traspaso y en venta: dentales, de fisioterapia, veterinarias y más. Precio, facturación '
-                        'y contacto directo con el vendedor.'),
+        'title': 'Traspaso de clínicas dentales y veterinarias | Pymemarket',
+        'description': ('Clínicas en traspaso y en venta: dentales, de fisioterapia, veterinarias y más, con el precio '
+                        'y la facturación de cada anuncio.'),
         'h1': 'Traspaso de clínicas',
         'intro': ('Clínicas dentales, de fisioterapia, veterinarias y otros centros sanitarios en <strong>traspaso</strong> '
                   'y en venta. Compara precio y facturación y contacta con el vendedor.'),
