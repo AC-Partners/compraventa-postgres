@@ -45,7 +45,7 @@
    "name": "¿Cómo funciona la calculadora y qué fiabilidad tiene?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Multiplica tu EBITDA (o tus ventas, si el EBITDA es negativo) por el múltiplo al que cotizan las empresas de tu sector, según el Observatorio de múltiplos de AC Partners, que se actualiza cada trimestre. A ese múltiplo le aplica un descuento del {{ (calc.descuento*100)|round|int }}%, porque un negocio que no cotiza en bolsa vale menos por su tamaño y porque es más difícil de vender. Después resta la deuda y suma la caja. El resultado es un valor mínimo orientativo: te dice en qué orden de magnitud está tu negocio, no un precio cerrado. Una valoración a medida puede darte una cifra más alta."
+    "text": "Multiplica tu EBITDA (o tus ventas, si el EBITDA es negativo) por el múltiplo al que cotizan las empresas de tu sector, según el Observatorio de múltiplos de AC Partners, que se actualiza cada trimestre. A ese múltiplo le aplica un descuento del {{ (calc.descuento*100)|round|int }}%, porque un negocio que no cotiza en bolsa vale menos por su tamaño y porque es más difícil de vender. Después resta la deuda y suma la caja. El resultado es un valor orientativo: te dice en qué orden de magnitud está tu negocio, no un precio cerrado. Una valoración a medida puede darte una cifra más alta."
    }
   },
   {
@@ -103,6 +103,8 @@
     .calc-cta-icono { font-size: 2.2rem; color: var(--bs-primary); line-height: 1; }
     .calc-cta .btn { transition: transform .15s ease; }
     .calc-cta .btn:hover { transform: translateY(-2px); }
+    .calc-cta .btn-presupuesto { background: #ffc107; color: #212529; border: none; }
+    .calc-cta .btn-presupuesto:hover, .calc-cta .btn-presupuesto:focus { background: #ffcd39; color: #212529; }
 </style>
 
 <h1 class="mb-3 text-center text-primary">Calculadora del valor de una empresa o negocio</h1>
@@ -164,7 +166,7 @@
                 <span class="calc-ayuda">Múltiplos de {{ "{:,}".format(calc.empresas).replace(",", ".") }} cotizadas europeas · datos a {{ calc.fecha_datos[8:10] }}/{{ calc.fecha_datos[5:7] }}/{{ calc.fecha_datos[0:4] }}</span>
             </div>
             <div id="calcResultado" class="calc-resultado">
-                <h2 class="h5 mb-1">Valor mínimo orientativo de tu empresa</h2>
+                <h2 class="h5 mb-1">Valor orientativo de tu empresa</h2>
                 <p class="text-muted calc-ayuda mb-2" id="calcMetodoTxt"></p>
                 <div class="text-center bg-light rounded p-3 mb-3">
                     <div class="calc-valor text-primary" id="calcRango"></div>
@@ -174,8 +176,8 @@
                 <div class="calc-cta rounded-3 p-4 text-center">
                     <i class="bi bi-shield-check calc-cta-icono d-block mb-2" aria-hidden="true"></i>
                     <h3 class="h5 fw-bold mb-2">¿Quieres asegurarte de no perder valor en el precio de tu negocio?</h3>
-                    <p class="mb-3 text-muted">Esta cifra es un valor mínimo orientativo. Una valoración a medida de tu empresa recoge lo que la calculadora no ve: tus clientes, tu equipo, tus previsiones y tus activos.</p>
-                    <a href="#solicitar" class="btn btn-primary btn-lg px-4 shadow-sm" id="ctaPresupuesto"><i class="bi bi-envelope-paper me-2" aria-hidden="true"></i>Solicítanos presupuesto</a>
+                    <p class="mb-3 text-muted">Esta cifra es un valor orientativo. Una valoración a medida de tu empresa recoge lo que la calculadora no ve: tus clientes, tu equipo, tus previsiones y tus activos.</p>
+                    <a href="#solicitar" class="btn btn-presupuesto btn-lg px-4 fw-bold shadow-sm" id="ctaPresupuesto"><i class="bi bi-envelope-paper me-2" aria-hidden="true"></i>Solicítanos presupuesto</a>
                     <div class="calc-ayuda text-muted mt-2"><i class="bi bi-lock me-1" aria-hidden="true"></i>Sin compromiso y confidencial</div>
                 </div>
             </div>
@@ -238,7 +240,7 @@
         </details>
         <details class="border-bottom py-3">
             <summary class="fw-semibold">¿Cómo funciona la calculadora y qué fiabilidad tiene?</summary>
-            <p class="mt-2 mb-0 text-muted">Multiplica tu EBITDA (o tus ventas, si el EBITDA es negativo) por el múltiplo al que cotizan las empresas de tu sector, según el <a href="https://acpartners.es/multiplos-valoracion-sector/">Observatorio de múltiplos de AC Partners</a> ({{ "{:,}".format(calc.empresas).replace(",", ".") }} cotizadas europeas, datos a {{ calc.fecha_datos[8:10] }}/{{ calc.fecha_datos[5:7] }}/{{ calc.fecha_datos[0:4] }}), que se actualiza cada trimestre. A ese múltiplo le aplica un descuento del {{ (calc.descuento*100)|round|int }}%, porque un negocio que no cotiza en bolsa vale menos por su tamaño y porque es más difícil de vender. Después resta la deuda y suma la caja. El resultado es un valor mínimo orientativo: te dice en qué orden de magnitud está tu negocio, no un precio cerrado. Una valoración a medida puede darte una cifra más alta.</p>
+            <p class="mt-2 mb-0 text-muted">Multiplica tu EBITDA (o tus ventas, si el EBITDA es negativo) por el múltiplo al que cotizan las empresas de tu sector, según el <a href="https://acpartners.es/multiplos-valoracion-sector/">Observatorio de múltiplos de AC Partners</a> ({{ "{:,}".format(calc.empresas).replace(",", ".") }} cotizadas europeas, datos a {{ calc.fecha_datos[8:10] }}/{{ calc.fecha_datos[5:7] }}/{{ calc.fecha_datos[0:4] }}), que se actualiza cada trimestre. A ese múltiplo le aplica un descuento del {{ (calc.descuento*100)|round|int }}%, porque un negocio que no cotiza en bolsa vale menos por su tamaño y porque es más difícil de vender. Después resta la deuda y suma la caja. El resultado es un valor orientativo: te dice en qué orden de magnitud está tu negocio, no un precio cerrado. Una valoración a medida puede darte una cifra más alta.</p>
         </details>
         <details class="border-bottom py-3">
             <summary class="fw-semibold">¿Sirve para saber cuánto pedir por un traspaso?</summary>

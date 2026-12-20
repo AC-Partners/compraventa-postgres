@@ -4,7 +4,7 @@ Datos: Observatorio de múltiplos de AC Partners (https://acpartners.es/multiplo
 bloque JSON estable «ac-multiplos-datos», versión 1. Se usa la copia incluida en data/ y, si la página
 pública ya publica una edición más reciente, esa (se consulta como mucho una vez cada pocas horas).
 
-Método (valor mínimo orientativo para la calculadora web; no es el método de las valoraciones profesionales):
+Método (valor orientativo para la calculadora web; no es el método de las valoraciones profesionales):
   1. Múltiplo del sector: mediana y cuartiles (P25-P75) de las cotizadas europeas del Observatorio.
   2. Descuento único por tamaño e iliquidez frente a las cotizadas (DESCUENTO_PYME, criterio de Brian del
      19-12-2026): el mismo porcentaje sobre la mediana y los dos cuartiles, para que el rango conserve la
@@ -12,7 +12,7 @@ Método (valor mínimo orientativo para la calculadora web; no es el método de 
      (en el PER, al valor que da).
   3. Valor de empresa = múltiplo con descuento × EBITDA (o ventas). Valor de las participaciones = valor de
      empresa - deuda financiera + caja. El PER da directamente el valor de las participaciones.
-  La página lo presenta como un valor mínimo orientativo y remite al formulario para ajustarlo a cada caso.
+  La página lo presenta como un valor orientativo y remite al formulario para ajustarlo a cada caso.
 
 Actualizar la copia local cada trimestre (o cuando se publique el Observatorio): data/observatorio_multiplos.json es
 la salida de datos_maquina() de observatorio/actualizar_observatorio.py con el historico/observatorio_FECHA.json nuevo.
@@ -157,7 +157,7 @@ def resumen_texto(res):
     if not res:
         return ''
     v = res['valor']
-    lineas = [f"Valor mínimo orientativo de la calculadora, con descuento pyme del {DESCUENTO_PYME:.0%} ({METODOS[res['principal']]}, sector {res['sector']}): "
+    lineas = [f"Valor orientativo de la calculadora, con descuento pyme del {DESCUENTO_PYME:.0%} ({METODOS[res['principal']]}, sector {res['sector']}): "
               f"{eur(v['p25'])} – {eur(v['p75'])} (central {eur(v['mediana'])})."]
     for m, f in res['metodos'].items():
         lineas.append(f"  {METODOS[m]}: múltiplo del sector {f['multiplo_sector']:.2f}x, aplicado {f['multiplo_aplicado']:.2f}x".replace('.', ',')
