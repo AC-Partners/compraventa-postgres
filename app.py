@@ -17,6 +17,7 @@ from functools import wraps # Necesario para el decorador admin_required
 from slugify import slugify # Necesario para generar slugs amigables
 from contenido_listados import TEXTOS_PROVINCIA, TEXTOS_SECTOR  # Textos propios de los listados SEO
 from contenido_traspasos import GUIA_SEO, GUIA_TITULO, GUIA_TEXTO, TRASPASOS_ACTIVIDAD  # Guía y páginas de traspasos
+from contenido_comprar import COMPRAR_SEO, COMPRAR_TITULO, COMPRAR_TEXTO, COMPRAR_FAQ  # Landing del comprador
 import calculadora # Calculadora de valoración por múltiplos (Observatorio AC Partners)
 
 # IMPORTACIONES PARA GOOGLE CLOUD STORAGE
@@ -569,6 +570,20 @@ def guia_traspaso():
         'bloque': {'titulo': GUIA_TITULO, 'texto': GUIA_TEXTO},
         'lugar': 'en traspaso',
         'ver_todos': True,
+    })
+    return index(seo=seo, limite=6)
+
+
+@app.route('/comprar-empresa-o-negocio')
+def comprar():
+    """Landing del comprador: últimos anuncios, formulario «qué buscas», guía de compra y preguntas frecuentes."""
+    seo = dict(COMPRAR_SEO)
+    seo.update({
+        'bloque': {'titulo': COMPRAR_TITULO, 'texto': COMPRAR_TEXTO},
+        'lugar': 'en venta y en traspaso',
+        'ver_todos': True,
+        'form_comprador': True,
+        'faq': COMPRAR_FAQ,
     })
     return index(seo=seo, limite=6)
 
@@ -1202,6 +1217,7 @@ def sitemap():
             continue
         urls.append({'loc': SITE_URL + url_for('listado_actividad', slug=slug), 'changefreq': 'weekly', 'priority': '0.8'})
     urls.append({'loc': SITE_URL + url_for('guia_traspaso'), 'changefreq': 'weekly', 'priority': '0.9'})
+    urls.append({'loc': SITE_URL + url_for('comprar'), 'changefreq': 'weekly', 'priority': '0.9'})
     for _, slug, _ in contar_traspasos_por_actividad():
         urls.append({'loc': SITE_URL + url_for('listado_traspaso', slug=slug), 'changefreq': 'weekly', 'priority': '0.8'})
 

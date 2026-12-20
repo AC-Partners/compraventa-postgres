@@ -28,6 +28,16 @@
 } | tojson }}
 </script>
 {% endif %}
+{% if seo and seo.faq %}
+{% set preguntas = [] %}{% for pregunta, respuesta in seo.faq %}{% set _ = preguntas.append({"@type": "Question", "name": pregunta, "acceptedAnswer": {"@type": "Answer", "text": respuesta | striptags}}) %}{% endfor %}
+<script type="application/ld+json">
+{{ {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": preguntas
+} | tojson }}
+</script>
+{% endif %}
 {% endblock %}
 
 {% block robots %}{% if noindex %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
@@ -52,7 +62,11 @@
 
 {# Llamadas a la acción: comprador (contacto), vendedor (publicar) y calculadora. data-cta se mide en Google Analytics #}
 <div class="hero-ctas mx-auto mb-4">
-    <a href="{{ url_for('contacto', busco='negocio') }}" class="btn btn-primary btn-lg w-100 mb-2 fw-bold hero-cta-comprar" data-cta="comprar"><i class="bi bi-search me-2"></i>Quiero comprar un negocio</a>
+    {% if seo and seo.form_comprador %}
+    <a href="#busco" class="btn btn-primary btn-lg w-100 mb-2 fw-bold hero-cta-comprar" data-cta="comprar"><i class="bi bi-search me-2"></i>Cuéntanos qué buscas</a>
+    {% else %}
+    <a href="{{ url_for('comprar') }}" class="btn btn-primary btn-lg w-100 mb-2 fw-bold hero-cta-comprar" data-cta="comprar"><i class="bi bi-search me-2"></i>Quiero comprar un negocio</a>
+    {% endif %}
     <a href="{{ url_for('publicar') }}" class="btn btn-outline-success btn-lg w-100 mb-2 fw-bold hero-cta-vender" data-cta="vender">Quiero vender: anúnciate gratis</a>
     <a href="{{ url_for('valorar_empresa') }}" class="btn btn-calc btn-lg w-100 mb-2 fw-bold" data-cta="calcular" data-calc-origen="portada_cabecera"><i class="bi bi-calculator me-2"></i>Valora tu negocio gratis</a>
     <div class="text-center"><a href="#anuncios" class="fw-semibold text-decoration-none" data-cta="ver_anuncios">o mira los anuncios publicados <i class="bi bi-arrow-down"></i></a></div>
@@ -168,6 +182,48 @@
 <div class="alert alert-warning text-center" role="alert">
     No se encontraron negocios disponibles.
 </div>
+{% endif %}
+
+{% if seo and seo.form_comprador %}
+{# Formulario del comprador: se envía al mismo proceso que /contacto?busco=negocio #}
+<section id="busco" class="card shadow-sm p-4 mt-5 mx-auto" style="max-width: 640px;" aria-labelledby="buscoTitulo">
+    <h2 id="buscoTitulo" class="h4 text-center">¿No encuentras lo que buscas? Cuéntanoslo</h2>
+    <p class="text-center text-muted">Dinos qué actividad, en qué zona y con qué presupuesto. Si entra un anuncio que encaja, te avisamos. Es gratis.</p>
+    <form method="POST" action="{{ url_for('contacto', busco='negocio') }}">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label for="nombre" class="form-label">Nombre</label>
+                <input type="text" class="form-control" id="nombre" name="nombre" required>
+            </div>
+            <div class="col-md-6">
+                <label for="email" class="form-label">Email</label>
+                <input type="email" class="form-control" id="email" name="email" required>
+            </div>
+            <div class="col-md-6">
+                <label for="telefono" class="form-label">Teléfono</label>
+                <input type="tel" class="form-control" id="telefono" name="telefono" inputmode="tel" autocomplete="tel" pattern="[0-9 +]{9,15}" placeholder="600 123 456" required>
+            </div>
+            <div class="col-md-6">
+                <label for="provincia_buscada" class="form-label">Provincia</label>
+                <select class="form-select" id="provincia_buscada" name="provincia_buscada">
+                    <option value="">Cualquier provincia</option>
+                    {% for p in provincias %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-12">
+                <label for="negocio_buscado" class="form-label">¿Qué tipo de empresa o negocio buscas?</label>
+                <input type="text" class="form-control" id="negocio_buscado" name="negocio_buscado" maxlength="200" placeholder="Actividad o sector, tamaño, presupuesto…" required>
+            </div>
+            <div class="col-12">
+                <label for="mensaje" class="form-label">Algo más que debamos saber (opcional)</label>
+                <textarea class="form-control" id="mensaje" name="mensaje" rows="2"></textarea>
+            </div>
+            <div class="col-12 d-grid">
+                <button type="submit" class="btn btn-primary btn-lg" data-cta="comprar_formulario"><i class="bi bi-send me-2"></i>Quiero que me ayudéis a buscar</button>
+            </div>
+        </div>
+    </form>
+</section>
 {% endif %}
 
 {# Bloque destacado: acceso a la calculadora gratuita #}
