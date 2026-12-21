@@ -12,7 +12,7 @@ GUIA_TRASPASO = '/traspaso-de-negocios'
 AC_COMPRAVENTA = 'https://acpartners.es/service/venta-empresas/'
 
 COMPRAR_SEO = {
-    'title': 'Comprar una empresa o negocio en España: anuncios | Pymemarket',
+    'title': 'Comprar empresa o negocio: empresas en venta en España | Pymemarket',
     'description': ('Empresas y negocios en venta y en traspaso en toda España, con facturación y precio en cada '
                     'anuncio. Filtra por provincia y sector o cuéntanos qué buscas.'),
     'h1': 'Comprar una empresa o un negocio en España',
