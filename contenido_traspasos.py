@@ -36,8 +36,8 @@ GUIA_SEO = {
                     'los impuestos y los trabajadores. Y traspasos en venta en toda España.'),
     'h1': 'Traspaso de negocios: guía completa y traspasos en venta',
     'intro': ('Un <strong>traspaso de negocio</strong> es la venta de un negocio que ya funciona, con su local, sus '
-              'instalaciones y su clientela, para que otra persona siga con él. Debajo tienes los últimos traspasos '
-              'publicados y, a continuación, la guía para hacerlo bien.'),
+              'instalaciones y su clientela, para que otra persona siga con él. Aquí tienes cómo se hace paso a paso, '
+              'qué revisar antes de firmar y los traspasos publicados por actividad.'),
     'breadcrumb': 'Traspaso de negocios',
 }
 
