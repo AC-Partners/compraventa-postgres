@@ -612,13 +612,25 @@ def contar_traspasos_por_actividad():
 
 @app.route('/traspaso-de-negocios')
 def guia_traspaso():
-    seo = dict(GUIA_SEO)
-    seo.update({
-        'bloque': {'titulo': GUIA_TITULO, 'texto': GUIA_TEXTO},
-        'lugar': 'en traspaso',
-        'ver_todos': True,
-    })
-    return index(seo=seo, limite=6)
+    """Guía del traspaso con plantilla propia (no repite la portada): la guía va arriba,
+    con accesos a los traspasos por actividad y los últimos anuncios al final."""
+    conn = None
+    empresas, total = [], 0
+    try:
+        conn = get_db_connection()
+        with conn.cursor(cursor_factory=psycopg2.extras.DictCursor) as cur:
+            cur.execute("SELECT COUNT(*) FROM empresas WHERE active = TRUE")
+            total = cur.fetchone()[0]
+            cur.execute("SELECT * FROM empresas WHERE active = TRUE ORDER BY fecha_publicacion DESC LIMIT 6")
+            empresas = cur.fetchall()
+    except Exception as e:
+        print(f"ERROR Guía traspaso: no se pudieron leer los anuncios: {e}")
+    finally:
+        if conn:
+            conn.close()
+    return render_template('traspaso.html', seo=GUIA_SEO, empresas=empresas, total=total,
+                           guia_titulo=GUIA_TITULO, guia_texto=GUIA_TEXTO,
+                           enlaces_traspasos=contar_traspasos_por_actividad())
 
 
 @app.route('/comprar-empresa-o-negocio')

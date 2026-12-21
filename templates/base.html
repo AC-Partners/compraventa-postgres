@@ -107,12 +107,10 @@
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center">
-                    <li class="nav-item"><a class="nav-link" href="{{ url_for('index') }}">Inicio</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('comprar') }}">Comprar</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('guia_traspaso') }}">Traspasos</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('publicar') }}">Vender mi negocio</a></li>
                     <li class="nav-item mx-lg-1"><a class="nav-link nav-calc" href="{{ url_for('valorar_empresa') }}" data-calc-origen="menu"><i class="bi bi-calculator me-1"></i>¿Cuánto vale mi negocio? <span class="badge bg-success ms-1">Gratis</span></a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ url_for('contacto') }}">Contacto</a></li>
                     {# AÑADIR ENLACE AL BLOG #}
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('blog_list') }}">Blog</a></li>
                 </ul>
@@ -139,6 +137,7 @@
         <span class="text-muted">
             &copy; {{ current_year }} Pymemarket. Todos los derechos reservados.
             <a href="{{ url_for('quienes_somos') }}">Quiénes somos</a> |
+            <a href="{{ url_for('contacto') }}">Contacto</a> |
             <a href="{{ url_for('nota_legal') }}">Aviso Legal y Condiciones de Uso</a> |
             <a href="{{ url_for('politica_privacidad') }}">Política de Privacidad</a> |
             <a href="{{ url_for('politica_cookies') }}">Política de cookies</a>

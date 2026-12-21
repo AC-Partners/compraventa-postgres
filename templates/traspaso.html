@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{# Guía del traspaso. Plantilla propia para no repetir la portada: sin filtros ni botones de la cabecera;
+   lo principal es la guía, con accesos a los traspasos por actividad y los últimos anuncios al final. #}
+
+{% block title %}{{ seo.title }}{% endblock %}
+
+{% block description %}{{ seo.description }}{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{{ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Inicio", "item": site_url ~ "/"},
+    {"@type": "ListItem", "position": 2, "name": seo.breadcrumb, "item": canonical_url}
+  ]
+} | tojson }}
+</script>
+{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Inicio</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ seo.breadcrumb }}</li>
+    </ol>
+</nav>
+
+<div class="row justify-content-center">
+<div class="col-lg-9">
+    <h1 class="text-primary">{{ seo.h1 }}</h1>
+    <p class="lead">{{ seo.intro | safe }}</p>
+
+    {% if enlaces_traspasos %}
+    <section class="mb-4" aria-labelledby="actividadTitulo">
+        <h2 id="actividadTitulo" class="h6 text-muted mb-2">Traspasos por actividad</h2>
+        <div class="d-flex flex-wrap gap-2">
+            {% for nombre, slug, n in enlaces_traspasos %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('listado_traspaso', slug=slug) }}">{{ nombre }} ({{ n }})</a>{% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="listado-texto mb-5" aria-labelledby="guiaTitulo">
+        <h2 id="guiaTitulo" class="h3">{{ guia_titulo }}</h2>
+        {{ guia_texto | safe }}
+    </section>
+
+    <section id="anuncios" class="mb-5" aria-labelledby="anunciosTitulo">
+        <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
+            <h2 id="anunciosTitulo" class="h3 mb-0">Últimos traspasos y negocios en venta</h2>
+            {% if total %}<a href="{{ url_for('index') }}#anuncios" class="fw-semibold">Ver los {{ total }} anuncios <i class="bi bi-arrow-right"></i></a>{% endif %}
+        </div>
+        {% if empresas %}
+        <div class="row row-cols-1 row-cols-md-2 g-3">
+            {% for e in empresas %}
+            <div class="col">
+                <a href="{{ url_for('detalle', empresa_id=e['id']) }}" class="card h-100 shadow-sm border-0 text-decoration-none">
+                    <div class="card-body">
+                        <h3 class="h6 card-title text-primary fw-bold mb-2">{{ e['tipo_negocio'] or 'Negocio en venta' }}</h3>
+                        <p class="small text-muted mb-2"><i class="bi bi-geo-alt-fill me-1"></i>{{ e['ubicacion'] or 'España' }} · {{ (e['actividad'] or '') | lower }}</p>
+                        <p class="small mb-0 text-body">
+                            <strong>Facturación:</strong> {% if e['facturacion'] is not none %}{{ e['facturacion'] | euro_format }}{% else %}no indicada{% endif %}<br>
+                            <strong>Precio:</strong> {% if e['precio_venta'] is not none and e['precio_venta'] > 1 %}{{ e['precio_venta'] | euro_format }}{% else %}a consultar{% endif %}
+                        </p>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted">Ahora mismo no hay anuncios publicados.</p>
+        {% endif %}
+    </section>
+
+    <section class="card bg-light border-0 p-4 mb-5">
+        <h2 class="h5">¿Vas a traspasar tu negocio?</h2>
+        <p class="mb-3">Publica el anuncio gratis o calcula antes cuánto pedir por él.</p>
+        <div>
+            <a href="{{ url_for('publicar') }}" class="btn btn-success me-2 mb-2">Publicar anuncio gratis</a>
+            <a href="{{ url_for('valorar_empresa') }}" class="btn btn-outline-primary mb-2" data-calc-origen="guia_traspaso">¿Cuánto vale mi negocio?</a>
+        </div>
+    </section>
+</div>
+</div>
+{% endblock %}

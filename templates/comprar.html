@@ -114,22 +114,6 @@
     {% endif %}
 </section>
 
-{% if enlaces_provincias or enlaces_actividades %}
-<section class="mb-5" aria-labelledby="exploraTitulo">
-    <h2 id="exploraTitulo" class="h4">Busca por provincia o por sector</h2>
-    {% if enlaces_provincias %}
-    <div class="d-flex flex-wrap gap-2 mb-3">
-        {% for nombre, slug, n in enlaces_provincias %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('listado_provincia', slug=slug) }}">{{ nombre }} ({{ n }})</a>{% endfor %}
-    </div>
-    {% endif %}
-    {% if enlaces_actividades %}
-    <div class="d-flex flex-wrap gap-2">
-        {% for nombre, slug, n in enlaces_actividades %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('listado_actividad', slug=slug) }}">{{ nombre }} ({{ n }})</a>{% endfor %}
-        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('guia_traspaso') }}">Traspasos</a>
-    </div>
-    {% endif %}
-</section>
-{% endif %}
 
 <section class="mb-5 listado-texto" aria-labelledby="guiaTitulo">
     <h2 id="guiaTitulo" class="h3">{{ guia_titulo }}</h2>
