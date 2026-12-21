@@ -43,13 +43,6 @@ COMPRAR_FAQ = [
 ]
 
 
-def _faq(preguntas):
-    html = '<h2 class="h4 mt-4">Preguntas frecuentes</h2>'
-    for pregunta, respuesta in preguntas:
-        html += f'<h3 class="h6 mt-3 mb-1">{pregunta}</h3><p>{respuesta}</p>'
-    return html
-
-
 COMPRAR_TEXTO = (
     '<ol>'
     '<li><strong>Define qué buscas.</strong> Actividad, zona, presupuesto y si vas a trabajar en el negocio o solo a '
@@ -64,16 +57,9 @@ COMPRAR_TEXTO = (
     'con los trabajadores.</li>'
     '</ol>'
 
-    '<h3 class="h4 mt-4">¿Compras la sociedad o solo el negocio?</h3>'
+    '<h3 class="h5 mt-4">¿Compras la sociedad o solo el negocio?</h3>'
     '<p>Puedes comprar las participaciones de la sociedad, y entonces te quedas con la empresa entera, incluidas sus '
     'deudas y contratos. O puedes comprar solo el negocio: el local, los equipos y la clientela, que es lo que suele '
     f'hacerse en un <a href="{GUIA_TRASPASO}">traspaso</a>. Lo primero es más habitual en empresas con estructura; lo '
     'segundo, en comercios y hostelería. Si dudas, consulta con tu asesor antes de firmar.</p>'
-
-    '<h3 class="h4 mt-4">¿Prefieres que un profesional busque y negocie por ti?</h3>'
-    '<p>Si quieres que alguien busque empresas que encajen con tus criterios, revise las cuentas y lleve la negociación, '
-    'los economistas de AC Partners se encargan de la operación de principio a fin: '
-    f'<a href="{AC_COMPRAVENTA}" target="_blank" rel="noopener">comprar una empresa con asesoramiento profesional</a>.</p>'
-
-    + _faq(COMPRAR_FAQ)
 )
