@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% import '_anuncio.html' as anuncio with context %}
 
 {% block title %}{{ seo.title if seo else 'Negocios en venta y traspasos en España | Pymemarket' }}{% endblock %}
 
@@ -134,33 +135,7 @@
 <div id="anuncios" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
     {% for e in empresas %}
         <div class="col">
-            <div class="card h-100 shadow-sm border-0 rounded-lg overflow-hidden">
-                {% if e['imagen_url'] %}
-                    <img src="{{ e['imagen_url'] }}" class="card-img-top img-fluid" width="400" height="200" {% if loop.index > 3 %}loading="lazy" {% endif %}decoding="async"
-                         alt="Negocio en venta: {{ e['tipo_negocio'] or 'Empresa' }} en {{ e['ubicacion'] or 'España' }} - {{ e['actividad'] or 'Diversas actividades' }}"
-                         style="height: 200px; object-fit: cover;">
-                {% else %}
-                    <img src="https://placehold.co/400x200/cccccc/333333?text=Sin+Imagen" class="card-img-top img-fluid" width="400" height="200" loading="lazy" decoding="async"
-                         alt="Imagen por defecto de negocio en venta en Pyme Market" style="height: 200px; object-fit: cover;">
-                {% endif %}
-                <div class="card-body d-flex flex-column">
-                    <h3 class="h5 card-title text-primary fw-bold">{{ e['tipo_negocio'] or 'Tipo de Negocio no especificado' }}</h3>
-                    <ul class="list-unstyled text-muted small mt-auto">
-                        <li><i class="bi bi-geo-alt-fill text-info me-2"></i><strong>Ubicación:</strong> {{ e['ubicacion'] or 'N/D' }}</li>
-                        <li><i class="bi bi-briefcase-fill text-success me-2"></i><strong>Actividad:</strong> {{ e['actividad']|lower }}</li>
-                        <li><i class="bi bi-tags-fill text-secondary me-2"></i><strong>Sector:</strong> {{ e['sector']|lower }}</li>
-                        <li><i class="bi bi-currency-euro text-warning me-2"></i><strong>Facturación:</strong>
-                            {% if e['facturacion'] is not none %}{{ e['facturacion'] | euro_format }} {% else %}No disponible{% endif %}
-                        </li>
-                        <li><i class="bi bi-cash-coin text-danger me-2"></i><strong>Precio:</strong>
-                            {% if e['precio_venta'] is not none and e['precio_venta'] > 1 %}{{ e['precio_venta'] | euro_format }} {% else %}A consultar{% endif %}
-                        </li>
-                    </ul>
-                    <a href="{{ url_for('detalle', empresa_id=e['id']) }}" class="btn btn-primary mt-3 w-100 py-2">
-                        <i class="bi bi-eye-fill me-2"></i> Ver detalle<span class="visually-hidden">: {{ e['tipo_negocio'] }} en {{ e['ubicacion'] }}</span>
-                    </a>
-                </div>
-            </div>
+            {{ anuncio.tarjeta(e, loop.index) }}
         </div>
     {% endfor %}
 </div>

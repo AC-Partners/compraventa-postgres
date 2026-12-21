@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% import '_anuncio.html' as anuncio with context %}
 
 {# Landing del comprador. Plantilla propia para no repetir la portada: aquí no hay botones de vender
    ni bloque de calculadora; lo principal es el formulario «qué buscas» y llegar rápido a los anuncios. #}
@@ -96,16 +97,7 @@
     <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
         {% for e in empresas %}
         <div class="col">
-            <a href="{{ url_for('detalle', empresa_id=e['id']) }}" class="card h-100 shadow-sm border-0 text-decoration-none">
-                <div class="card-body">
-                    <h3 class="h6 card-title text-primary fw-bold mb-2">{{ e['tipo_negocio'] or 'Negocio en venta' }}</h3>
-                    <p class="small text-muted mb-2"><i class="bi bi-geo-alt-fill me-1"></i>{{ e['ubicacion'] or 'España' }} · {{ (e['actividad'] or '') | lower }}</p>
-                    <p class="small mb-0 text-body">
-                        <strong>Facturación:</strong> {% if e['facturacion'] is not none %}{{ e['facturacion'] | euro_format }}{% else %}no indicada{% endif %}<br>
-                        <strong>Precio:</strong> {% if e['precio_venta'] is not none and e['precio_venta'] > 1 %}{{ e['precio_venta'] | euro_format }}{% else %}a consultar{% endif %}
-                    </p>
-                </div>
-            </a>
+            {{ anuncio.tarjeta(e, loop.index, con_imagen=False) }}
         </div>
         {% endfor %}
     </div>

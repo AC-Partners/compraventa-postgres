@@ -118,7 +118,12 @@
         <div class="card p-4 shadow-sm h-100">
             <h2 class="h5 mb-3"><i class="bi bi-calculator me-2"></i>Datos de tu empresa (último ejercicio)</h2>
             <form id="calcForm" novalidate>
-                <div class="mb-3">
+                {# En móvil el formulario va por pasos; en ordenador se ve entero #}
+                <div class="d-lg-none mb-3" id="calcPasosCab" hidden>
+                    <div class="d-flex justify-content-between calc-pasos-txt mb-1"><span id="calcPasoTxt">Paso 1 de 4</span><span id="calcPasoNombre"></span></div>
+                    <div class="calc-pasos-barra" aria-hidden="true"><span id="calcPasoBarra" style="width:25%"></span></div>
+                </div>
+                <div class="mb-3" data-paso="1" data-nombre="Sector">
                     <label for="calcSector" class="form-label">Sector</label>
                     <select id="calcSector" class="form-select" required>
                         <option value="" selected disabled>Elige el sector más parecido</option>
@@ -126,20 +131,26 @@
                     </select>
                     <div id="calcSectorAyuda" class="form-text calc-ayuda"></div>
                 </div>
-                <div class="mb-3">
+                <div class="mb-3" data-paso="2" data-nombre="Ventas">
                     <label for="calcVentas" class="form-label">Ventas (importe neto de la cifra de negocios)</label>
                     <div class="input-group"><input type="text" inputmode="decimal" id="calcVentas" class="form-control calc-num" placeholder="1.500.000" required><span class="input-group-text">€</span></div>
                 </div>
-                <div class="mb-3">
+                <div class="mb-3" data-paso="3" data-nombre="Beneficio">
                     <label for="calcEbitda" class="form-label">EBITDA (resultado de explotación + amortizaciones)</label>
                     <div class="input-group"><input type="text" inputmode="decimal" id="calcEbitda" class="form-control calc-num" placeholder="250.000" required><span class="input-group-text">€</span></div>
                     <div class="form-text calc-ayuda">Si es negativo, la calculadora usa solo las ventas.</div>
+                    <details class="calc-ayuda mt-1">
+                        <summary class="text-primary">¿Qué es el EBITDA?</summary>
+                        Es lo que gana el negocio con su actividad, antes de intereses, impuestos y amortizaciones.
+                        Una forma rápida de calcularlo: beneficio antes de impuestos + intereses de préstamos + amortizaciones del año.
+                        Si no lo tienes a mano, tu gestor te lo da en un minuto.
+                    </details>
                 </div>
-                <div class="mb-3">
+                <div class="mb-3" data-paso="3">
                     <label for="calcBeneficio" class="form-label">Beneficio neto <span class="text-muted">(opcional)</span></label>
                     <div class="input-group"><input type="text" inputmode="decimal" id="calcBeneficio" class="form-control calc-num" placeholder="150.000"><span class="input-group-text">€</span></div>
                 </div>
-                <div class="row">
+                <div class="row" data-paso="4" data-nombre="Deuda y caja (opcional)">
                     <div class="col-sm-6 mb-3">
                         <label for="calcDeuda" class="form-label">Deuda financiera</label>
                         <div class="input-group"><input type="text" inputmode="decimal" id="calcDeuda" class="form-control calc-num" placeholder="0"><span class="input-group-text">€</span></div>
@@ -151,7 +162,11 @@
                     </div>
                 </div>
                 <div id="calcError" class="alert alert-warning py-2 d-none" role="alert"></div>
-                <div class="d-grid">
+                <div class="d-flex gap-2 d-lg-none" id="calcPasosNav" hidden>
+                    <button type="button" class="btn btn-outline-secondary btn-lg" id="calcAtras">Atrás</button>
+                    <button type="button" class="btn btn-primary btn-lg flex-grow-1" id="calcSiguiente">Siguiente</button>
+                </div>
+                <div class="d-grid" id="calcEnviar">
                     <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-graph-up-arrow me-2"></i>Calcular valor</button>
                 </div>
             </form>
@@ -294,6 +309,49 @@
         const s = P.sectores.find(x => x.sector === $('calcSector').value);
         $('calcSectorAyuda').textContent = s ? s.ejemplos : '';
     });
+
+    // Móvil: el formulario se rellena por pasos (sector, ventas, beneficio, deuda y caja)
+    (function () {
+        const mq = window.matchMedia('(max-width: 991.98px)');
+        const grupos = Array.from(document.querySelectorAll('#calcForm [data-paso]'));
+        const total = 4;
+        let paso = 1;
+        function validar(n) {
+            if (n === 1 && !$('calcSector').value) return 'Elige un sector.';
+            if (n === 2 && !(num($('calcVentas').value) > 0)) return 'Indica unas ventas mayores que cero.';
+            if (n === 3) { const e = num($('calcEbitda').value); if (e === null || isNaN(e)) return 'Indica el EBITDA (puede ser negativo).'; }
+            return null;
+        }
+        function pintar() {
+            const movil = mq.matches;
+            $('calcPasosCab').hidden = !movil;
+            $('calcPasosNav').hidden = !movil;
+            $('calcSiguiente').hidden = paso === total;
+            $('calcEnviar').hidden = movil && paso !== total;
+            grupos.forEach(g => { g.hidden = movil && Number(g.dataset.paso) !== paso; });
+            if (!movil) return;
+            $('calcAtras').hidden = paso === 1;
+            $('calcAtras').classList.toggle('flex-grow-1', paso === total);
+            const cab = grupos.find(g => Number(g.dataset.paso) === paso && g.dataset.nombre);
+            $('calcPasoTxt').textContent = 'Paso ' + paso + ' de ' + total;
+            $('calcPasoNombre').textContent = cab ? cab.dataset.nombre : '';
+            $('calcPasoBarra').style.width = (paso / total * 100) + '%';
+        }
+        $('calcSiguiente').addEventListener('click', () => {
+            const err = $('calcError');
+            const fallo = validar(paso);
+            if (fallo) { err.textContent = fallo; err.classList.remove('d-none'); return; }
+            err.classList.add('d-none');
+            if (typeof gtag === 'function') gtag('event', 'calc_paso', {paso: paso, nombre: (grupos.find(g => Number(g.dataset.paso) === paso && g.dataset.nombre) || {dataset: {}}).dataset.nombre});
+            paso = Math.min(total, paso + 1);
+            pintar();
+            const primero = grupos.find(g => Number(g.dataset.paso) === paso).querySelector('input, select');
+            if (primero) primero.focus();
+        });
+        $('calcAtras').addEventListener('click', () => { paso = Math.max(1, paso - 1); $('calcError').classList.add('d-none'); pintar(); });
+        mq.addEventListener('change', pintar);
+        pintar();
+    })();
 
     $('calcForm').addEventListener('submit', ev => {
         ev.preventDefault();
