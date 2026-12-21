@@ -17,7 +17,7 @@ from functools import wraps # Necesario para el decorador admin_required
 from slugify import slugify # Necesario para generar slugs amigables
 from contenido_listados import TEXTOS_PROVINCIA, TEXTOS_SECTOR  # Textos propios de los listados SEO
 from contenido_traspasos import GUIA_SEO, GUIA_TITULO, GUIA_TEXTO, TRASPASOS_ACTIVIDAD  # Guía y páginas de traspasos
-from contenido_comprar import COMPRAR_SEO, COMPRAR_TITULO, COMPRAR_TEXTO, COMPRAR_FAQ  # Landing del comprador
+from contenido_comprar import COMPRAR_SEO, COMPRAR_TITULO, COMPRAR_TEXTO, COMPRAR_FAQ, AC_COMPRAVENTA  # Landing del comprador
 import calculadora # Calculadora de valoración por múltiplos (Observatorio AC Partners)
 
 # IMPORTACIONES PARA GOOGLE CLOUD STORAGE
@@ -623,16 +623,28 @@ def guia_traspaso():
 
 @app.route('/comprar-empresa-o-negocio')
 def comprar():
-    """Landing del comprador: últimos anuncios, formulario «qué buscas», guía de compra y preguntas frecuentes."""
-    seo = dict(COMPRAR_SEO)
-    seo.update({
-        'bloque': {'titulo': COMPRAR_TITULO, 'texto': COMPRAR_TEXTO},
-        'lugar': 'en venta y en traspaso',
-        'ver_todos': True,
-        'form_comprador': True,
-        'faq': COMPRAR_FAQ,
-    })
-    return index(seo=seo, limite=6)
+    """Landing del comprador, con plantilla propia (no repite la portada): formulario «qué buscas»
+    arriba, últimos anuncios, accesos por provincia y sector, guía de compra y preguntas frecuentes."""
+    conn = None
+    empresas, total = [], 0
+    try:
+        conn = get_db_connection()
+        with conn.cursor(cursor_factory=psycopg2.extras.DictCursor) as cur:
+            cur.execute("SELECT COUNT(*) FROM empresas WHERE active = TRUE")
+            total = cur.fetchone()[0]
+            cur.execute("SELECT * FROM empresas WHERE active = TRUE ORDER BY fecha_publicacion DESC LIMIT 6")
+            empresas = cur.fetchall()
+    except Exception as e:
+        print(f"ERROR Comprar: no se pudieron leer los anuncios: {e}")
+    finally:
+        if conn:
+            conn.close()
+    provincias = contar_empresas_por('ubicacion')
+    sectores = [x for x in contar_empresas_por('actividad') if x[1] not in SECTORES_NOINDEX]
+    return render_template('comprar.html', seo=COMPRAR_SEO, empresas=empresas, total=total,
+                           enlaces_provincias=provincias, enlaces_actividades=sectores,
+                           guia_titulo=COMPRAR_TITULO, guia_texto=COMPRAR_TEXTO, faq=COMPRAR_FAQ,
+                           ac_url=AC_COMPRAVENTA, provincias=PROVINCIAS_ESPANA)
 
 
 @app.route('/traspasos/<slug>')

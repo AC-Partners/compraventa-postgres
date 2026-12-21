@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+
+{# Landing del comprador. Plantilla propia para no repetir la portada: aquí no hay botones de vender
+   ni bloque de calculadora; lo principal es el formulario «qué buscas» y llegar rápido a los anuncios. #}
+
+{% block title %}{{ seo.title }}{% endblock %}
+
+{% block description %}{{ seo.description }}{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{{ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Inicio", "item": site_url ~ "/"},
+    {"@type": "ListItem", "position": 2, "name": seo.breadcrumb, "item": canonical_url}
+  ]
+} | tojson }}
+</script>
+{% set preguntas = [] %}{% for pregunta, respuesta in faq %}{% set _ = preguntas.append({"@type": "Question", "name": pregunta, "acceptedAnswer": {"@type": "Answer", "text": respuesta | striptags}}) %}{% endfor %}
+<script type="application/ld+json">
+{{ {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": preguntas
+} | tojson }}
+</script>
+{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Inicio</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ seo.breadcrumb }}</li>
+    </ol>
+</nav>
+
+<div class="row g-4 align-items-start mb-5">
+    <div class="col-lg-6">
+        <h1 class="text-primary">{{ seo.h1 }}</h1>
+        <p class="lead">{% if total %}Ahora hay <strong>{{ total }} empresas y negocios en venta</strong>{% if enlaces_provincias %} en {{ enlaces_provincias | length }} provincias{% endif %}. {% endif %}Cada anuncio indica la <strong>facturación</strong> y el <strong>precio</strong>, para que compares antes de contactar.</p>
+        <ul class="list-unstyled mb-4">
+            <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Buscar y contactar con los vendedores es gratis.</li>
+            <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Si no está lo que buscas, te avisamos cuando entre.</li>
+            <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Solo se cobra si la compra se cierra.</li>
+        </ul>
+        <a href="#anuncios" class="btn btn-outline-primary btn-lg" data-cta="comprar_ver_anuncios">Ver los últimos anuncios <i class="bi bi-arrow-down"></i></a>
+    </div>
+
+    <div class="col-lg-6">
+        {# Formulario del comprador: se envía al mismo proceso que /contacto?busco=negocio #}
+        <section id="busco" class="card shadow-sm p-4" aria-labelledby="buscoTitulo">
+            <h2 id="buscoTitulo" class="h4">Cuéntanos qué buscas</h2>
+            <p class="text-muted mb-3">Actividad, zona y presupuesto. Lo buscamos en nuestra base de datos y te escribimos con lo que encaje.</p>
+            <form method="POST" action="{{ url_for('contacto', busco='negocio') }}">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label for="negocio_buscado" class="form-label">¿Qué empresa o negocio buscas?</label>
+                        <input type="text" class="form-control" id="negocio_buscado" name="negocio_buscado" maxlength="200" placeholder="Actividad o sector, tamaño, presupuesto…" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="provincia_buscada" class="form-label">Provincia</label>
+                        <select class="form-select" id="provincia_buscada" name="provincia_buscada">
+                            <option value="">Cualquier provincia</option>
+                            {% for p in provincias %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="nombre" class="form-label">Nombre</label>
+                        <input type="text" class="form-control" id="nombre" name="nombre" autocomplete="name" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="email" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="email" name="email" autocomplete="email" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="telefono" class="form-label">Teléfono</label>
+                        <input type="tel" class="form-control" id="telefono" name="telefono" inputmode="tel" autocomplete="tel" pattern="[0-9 +]{9,15}" placeholder="600 123 456" required>
+                    </div>
+                    <div class="col-12 d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg" data-cta="comprar_formulario"><i class="bi bi-send me-2"></i>Quiero que me ayudéis a buscar</button>
+                    </div>
+                </div>
+            </form>
+        </section>
+    </div>
+</div>
+
+<section id="anuncios" class="mb-5" aria-labelledby="anunciosTitulo">
+    <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
+        <h2 id="anunciosTitulo" class="h3 mb-0">Últimas empresas y negocios en venta</h2>
+        {% if total %}<a href="{{ url_for('index') }}#anuncios" class="fw-semibold">Ver los {{ total }} anuncios <i class="bi bi-arrow-right"></i></a>{% endif %}
+    </div>
+    {% if empresas %}
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+        {% for e in empresas %}
+        <div class="col">
+            <a href="{{ url_for('detalle', empresa_id=e['id']) }}" class="card h-100 shadow-sm border-0 text-decoration-none">
+                <div class="card-body">
+                    <h3 class="h6 card-title text-primary fw-bold mb-2">{{ e['tipo_negocio'] or 'Negocio en venta' }}</h3>
+                    <p class="small text-muted mb-2"><i class="bi bi-geo-alt-fill me-1"></i>{{ e['ubicacion'] or 'España' }} · {{ (e['actividad'] or '') | lower }}</p>
+                    <p class="small mb-0 text-body">
+                        <strong>Facturación:</strong> {% if e['facturacion'] is not none %}{{ e['facturacion'] | euro_format }}{% else %}no indicada{% endif %}<br>
+                        <strong>Precio:</strong> {% if e['precio_venta'] is not none and e['precio_venta'] > 1 %}{{ e['precio_venta'] | euro_format }}{% else %}a consultar{% endif %}
+                    </p>
+                </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted">Ahora mismo no hay anuncios publicados. Cuéntanos qué buscas y te avisamos.</p>
+    {% endif %}
+</section>
+
+{% if enlaces_provincias or enlaces_actividades %}
+<section class="mb-5" aria-labelledby="exploraTitulo">
+    <h2 id="exploraTitulo" class="h4">Busca por provincia o por sector</h2>
+    {% if enlaces_provincias %}
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        {% for nombre, slug, n in enlaces_provincias %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('listado_provincia', slug=slug) }}">{{ nombre }} ({{ n }})</a>{% endfor %}
+    </div>
+    {% endif %}
+    {% if enlaces_actividades %}
+    <div class="d-flex flex-wrap gap-2">
+        {% for nombre, slug, n in enlaces_actividades %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('listado_actividad', slug=slug) }}">{{ nombre }} ({{ n }})</a>{% endfor %}
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('guia_traspaso') }}">Traspasos</a>
+    </div>
+    {% endif %}
+</section>
+{% endif %}
+
+<section class="mb-5 listado-texto" aria-labelledby="guiaTitulo">
+    <h2 id="guiaTitulo" class="h3">{{ guia_titulo }}</h2>
+    {{ guia_texto | safe }}
+</section>
+
+<section class="card bg-light border-0 p-4 mb-5">
+    <h2 class="h5">¿Prefieres que un profesional busque y negocie por ti?</h2>
+    <p class="mb-0">Si quieres que alguien busque empresas que encajen con tus criterios, revise las cuentas y lleve la negociación, los economistas de AC Partners se encargan de la operación de principio a fin: <a href="{{ ac_url }}" target="_blank" rel="noopener">comprar una empresa con asesoramiento profesional</a>.</p>
+</section>
+
+<section class="mb-5" aria-labelledby="faqTitulo">
+    <h2 id="faqTitulo" class="h3">Preguntas frecuentes</h2>
+    {% for pregunta, respuesta in faq %}
+    <details class="border-bottom py-2">
+        <summary class="fw-semibold">{{ pregunta }}</summary>
+        <p class="mt-2 mb-1">{{ respuesta | safe }}</p>
+    </details>
+    {% endfor %}
+</section>
+{% endblock %}
