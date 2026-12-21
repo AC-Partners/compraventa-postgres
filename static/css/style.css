@@ -289,6 +289,18 @@ textarea.form-control {
 
 /* Portada: botones de comprador y vendedor bajo el H1 */
 .hero-ctas { max-width: 520px; }
+@media (min-width: 992px) {
+    .hero-ctas { max-width: 1040px; }
+    .hero-ctas-botones { display: flex; gap: .75rem; }
+    .hero-ctas-botones .btn { flex: 1 1 0; margin-bottom: 0 !important; display: flex; align-items: center; justify-content: center; }
+}
+@media (min-width: 1200px) {
+    .hero-ctas { max-width: 1120px; }
+    .hero-ctas-botones .btn { white-space: nowrap; }
+}
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    .hero-ctas-botones .btn { font-size: 1rem; padding-left: .75rem; padding-right: .75rem; }
+}
 .hero-cta-comprar { box-shadow: 0 4px 10px rgba(13, 110, 253, .25); }
 .hero-ctas .btn-calc { background: #ffc107; color: #212529; border: none; }
 .hero-ctas .btn-calc:hover, .hero-ctas .btn-calc:focus { background: #ffcd39; color: #212529; }

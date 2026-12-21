@@ -52,9 +52,12 @@
 
 {# Llamadas a la acción: comprador (contacto), vendedor (publicar) y calculadora. data-cta se mide en Google Analytics #}
 <div class="hero-ctas mx-auto mb-4">
+    {# Móvil: botones apilados. Ordenador (lg): los tres en una fila. #}
+    <div class="hero-ctas-botones mb-2">
     <a href="{{ url_for('comprar') }}" class="btn btn-primary btn-lg w-100 mb-2 fw-bold hero-cta-comprar" data-cta="comprar"><i class="bi bi-search me-2"></i>Quiero comprar un negocio</a>
     <a href="{{ url_for('publicar') }}" class="btn btn-outline-success btn-lg w-100 mb-2 fw-bold hero-cta-vender" data-cta="vender">Quiero vender: anúnciate gratis</a>
     <a href="{{ url_for('valorar_empresa') }}" class="btn btn-calc btn-lg w-100 mb-2 fw-bold" data-cta="calcular" data-calc-origen="portada_cabecera"><i class="bi bi-calculator me-2"></i>Valora tu negocio gratis</a>
+    </div>
     <div class="text-center"><a href="#anuncios" class="fw-semibold text-decoration-none" data-cta="ver_anuncios">o mira los anuncios publicados <i class="bi bi-arrow-down"></i></a></div>
 </div>
 
