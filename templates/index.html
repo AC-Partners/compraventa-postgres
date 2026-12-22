@@ -129,7 +129,7 @@
                     <span class="pm-cartel-lugar">{{ escaparate['ubicacion'] or 'España' }}{% if escaparate['actividad'] %} · {{ escaparate['actividad'] }}{% endif %}</span>
                     <span class="pm-cartel-cifras">
                         <span><small>Precio</small><span class="pm-cartel-precio">{{ anuncio.precio(escaparate) }}</span></span>
-                        {% if escaparate['facturacion'] is not none %}<span class="text-end"><small>Factura al año</small><span class="pm-cartel-fact">{{ escaparate['facturacion'] | euro_format }}</span></span>{% endif %}
+                        {% if escaparate['facturacion'] %}<span class="text-end"><small>Factura al año</small><span class="pm-cartel-fact">{{ escaparate['facturacion'] | euro_format }}</span></span>{% endif %}
                     </span>
                     <span class="pm-cartel-ver">Ver el anuncio</span>
                 </a>
