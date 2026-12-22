@@ -1,0 +1,68 @@
+{# Piezas comunes de los anuncios: icono por sector, cifras y tarjeta del listado #}
+
+{% set ICONOS_SECTOR = {
+    'Tecnología y Software': 'bi-laptop',
+    'Servicios Profesionales': 'bi-briefcase',
+    'Hostelería y Restauración': 'bi-cup-hot',
+    'Comercio al por Menor': 'bi-shop',
+    'Salud y Bienestar': 'bi-heart-pulse',
+    'Educación y Formación': 'bi-mortarboard',
+    'Industria y Fabricación': 'bi-gear-wide-connected',
+    'Construcción e Inmobiliaria': 'bi-building',
+    'Automoción': 'bi-car-front',
+    'Transporte y Logística': 'bi-truck',
+    'Agricultura y Ganadería': 'bi-tree',
+    'Energía y Medio Ambiente': 'bi-lightning-charge',
+    'Turismo y Ocio': 'bi-suitcase2',
+    'Belleza y Cuidado Personal': 'bi-scissors',
+    'Deportes': 'bi-bicycle',
+    'Alimentación y Bebidas': 'bi-basket',
+    'Franquicias': 'bi-diagram-3',
+} %}
+
+{% macro icono_sector(actividad) -%}
+{{ ICONOS_SECTOR.get(actividad, 'bi-shop-window') }}
+{%- endmacro %}
+
+{# Imagen del anuncio, o una portada por sector si no tiene foto #}
+{% macro portada(e, alto=200, lazy=True) -%}
+{% if e['imagen_url'] %}
+<img src="{{ e['imagen_url'] }}" class="pm-portada" width="400" height="{{ alto }}" {% if lazy %}loading="lazy" {% endif %}decoding="async"
+     alt="Negocio en venta: {{ e['tipo_negocio'] or 'Empresa' }} en {{ e['ubicacion'] or 'España' }} - {{ e['actividad'] or 'Diversas actividades' }}">
+{% else %}
+<div class="pm-portada pm-portada-sector" role="img" aria-label="{{ e['tipo_negocio'] or 'Negocio' }}: anuncio sin foto">
+    <i class="bi {{ icono_sector(e['actividad']) }}" aria-hidden="true"></i>
+    <span>{{ e['actividad'] or 'Negocio en venta' }}</span>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro precio(e) -%}
+{% if e['precio_venta'] is not none and e['precio_venta'] > 1 %}{{ e['precio_venta'] | euro_format }}{% else %}A consultar{% endif %}
+{%- endmacro %}
+
+{# Tarjeta de los listados: toda la tarjeta enlaza al anuncio #}
+{% macro tarjeta(e, loop_index=1, con_imagen=True) -%}
+<article class="card h-100 pm-tarjeta">
+    {% if con_imagen %}{{ portada(e, lazy=loop_index > 3) }}{% endif %}
+    <div class="card-body d-flex flex-column">
+        <h3 class="h5 pm-tarjeta-titulo">
+            <a href="{{ url_for('detalle', empresa_id=e['id']) }}" class="stretched-link">{{ e['tipo_negocio'] or 'Negocio en venta' }}</a>
+        </h3>
+        <p class="pm-tarjeta-lugar">
+            <i class="bi bi-geo-alt" aria-hidden="true"></i> {{ e['ubicacion'] or 'España' }}{% if e['actividad'] %} · {{ e['actividad'] }}{% endif %}
+        </p>
+        <dl class="pm-cifras mt-auto">
+            <div>
+                <dt>Precio</dt>
+                <dd>{{ precio(e) }}</dd>
+            </div>
+            <div>
+                <dt>Facturación</dt>
+                <dd>{% if e['facturacion'] is not none %}{{ e['facturacion'] | euro_format }}{% else %}No indicada{% endif %}</dd>
+            </div>
+        </dl>
+        <span class="pm-tarjeta-ver" aria-hidden="true">Ver anuncio</span>
+    </div>
+</article>
+{%- endmacro %}

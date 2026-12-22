@@ -306,3 +306,108 @@ textarea.form-control {
 .hero-ctas .btn-calc:hover, .hero-ctas .btn-calc:focus { background: #ffcd39; color: #212529; }
 .hero-cta-vender { border-width: 2px; background: #fff; }
 #anuncios { scroll-margin-top: 90px; }
+
+/* ===== Anuncios: tarjeta del listado, cifras y ficha (dic 2026) ===== */
+:root {
+    --pm-marino: #0b2a5b;
+    --pm-azul: #0d6efd;
+    --pm-texto-suave: #5c6670;
+    --pm-borde: #e3e7ec;
+    --pm-fondo-cifra: #f3f6fa;
+}
+
+/* Portada de la tarjeta o de la ficha: foto o, si no hay, icono del sector */
+.pm-portada {
+    display: block;
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+}
+.pm-portada-sector {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    background: var(--pm-fondo-cifra);
+    color: var(--pm-marino);
+    border-bottom: 1px solid var(--pm-borde);
+}
+.pm-portada-sector i { font-size: 2.75rem; line-height: 1; color: var(--pm-azul); }
+.pm-portada-sector span { font-size: .9rem; font-weight: 600; text-align: center; padding: 0 1rem; }
+
+.pm-tarjeta {
+    border: 1px solid var(--pm-borde);
+    box-shadow: none;
+    transition: border-color .15s ease;
+}
+.pm-tarjeta:hover, .pm-tarjeta:focus-within { border-color: var(--pm-azul); }
+.pm-tarjeta-titulo { font-weight: 700; margin-bottom: .25rem; }
+.pm-tarjeta-titulo a { color: var(--pm-marino); text-decoration: none; }
+.pm-tarjeta-titulo a:focus-visible { outline: none; }
+.pm-tarjeta:focus-within { outline: 3px solid rgba(13, 110, 253, .35); outline-offset: 2px; }
+.pm-tarjeta-lugar { color: var(--pm-texto-suave); font-size: .9rem; margin-bottom: 1rem; }
+.pm-tarjeta-ver { color: var(--pm-azul); font-weight: 600; font-size: .95rem; margin-top: .75rem; }
+
+/* Cifras: precio, facturación y resultado */
+.pm-cifras {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: .5rem;
+    margin-bottom: 0;
+}
+.pm-cifras > div { background: var(--pm-fondo-cifra); border-radius: .5rem; padding: .6rem .75rem; }
+.pm-cifras dt { font-size: .8rem; font-weight: 500; color: var(--pm-texto-suave); margin-bottom: .1rem; }
+.pm-cifras dd {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--pm-marino);
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+.pm-cifras-ficha dd { font-size: 1.45rem; }
+
+/* Ficha del anuncio */
+.pm-ficha-titulo { font-size: calc(1.4rem + .9vw); font-weight: 700; margin-bottom: .25rem; }
+@media (min-width: 1200px) { .pm-ficha-titulo { font-size: 2.1rem; } }
+.pm-ficha-titulo + .pm-tarjeta-lugar { margin-bottom: 1rem; }
+.col-lg-7 > .pm-portada { height: auto; max-height: 420px; border-radius: .75rem; }
+.col-lg-7 > .pm-portada-sector { height: 170px; border: 1px solid var(--pm-borde); }
+@media (min-width: 992px) { .col-lg-7 > .pm-portada-sector { height: 260px; } }
+.pm-descripcion { white-space: pre-line; }
+.pm-datos li { display: flex; gap: .75rem; padding: .45rem 0; border-bottom: 1px solid var(--pm-borde); }
+.pm-datos li span { min-width: 7.5rem; color: var(--pm-texto-suave); }
+@media (min-width: 992px) {
+    .pm-ficha-contacto { position: sticky; top: 1.5rem; }
+}
+#solicitar-info { scroll-margin-top: 1rem; }
+
+/* Móvil: barra fija con el precio y el botón de pedir información */
+.pm-barra-contacto {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 1020;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .65rem 1rem calc(.65rem + env(safe-area-inset-bottom));
+    background: #fff;
+    border-top: 1px solid var(--pm-borde);
+    box-shadow: 0 -4px 12px rgba(11, 42, 91, .08);
+    transition: transform .2s ease;
+}
+.pm-barra-contacto.pm-oculta { transform: translateY(110%); }
+.pm-barra-precio { display: block; font-weight: 700; color: var(--pm-marino); font-variant-numeric: tabular-nums; }
+.pm-barra-ref { display: block; font-size: .8rem; color: var(--pm-texto-suave); }
+@media (max-width: 991.98px) { .pm-con-barra { padding-bottom: 5rem !important; } }
+
+/* Calculadora por pasos (móvil) */
+.calc-pasos-barra { height: 6px; background: var(--pm-borde); border-radius: 999px; overflow: hidden; }
+.calc-pasos-barra > span { display: block; height: 100%; background: var(--pm-azul); transition: width .2s ease; }
+.calc-pasos-txt { font-size: .85rem; color: var(--pm-texto-suave); }
+#calcForm [hidden] { display: none !important; } /* gana a .d-grid / .d-flex de Bootstrap */
+
+@media (prefers-reduced-motion: reduce) {
+    .pm-barra-contacto, .pm-tarjeta, .calc-pasos-barra > span { transition: none; }
+}
