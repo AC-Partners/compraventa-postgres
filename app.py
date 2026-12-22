@@ -1042,7 +1042,7 @@ def detalle(empresa_id):
 
         # Anuncios relacionados (misma actividad o provincia) para enlazado interno
         cur.execute("""
-            SELECT id, tipo_negocio, ubicacion, precio_venta FROM empresas
+            SELECT id, tipo_negocio, ubicacion, precio_venta, facturacion, actividad, imagen_url FROM empresas
             WHERE active = TRUE AND id <> %s AND (actividad = %s OR ubicacion = %s)
             ORDER BY (actividad = %s) DESC, fecha_publicacion DESC LIMIT 3
         """, (empresa_id, empresa.get('actividad'), empresa.get('ubicacion'), empresa.get('actividad')))

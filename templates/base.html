@@ -72,10 +72,13 @@
     {# Enlace al archivo de manifiesto (si lo tienes) #}
     {# <link rel="manifest" href="{{ url_for('static', filename='site.webmanifest') }}"> #}
 
-    {# Estilos CSS #}
+    {# Estilos CSS: letras Bricolage Grotesque (títulos) y Figtree (texto) #}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link href="{{ url_for('static', filename='css/style.css', v='20261221d') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css', v='20261222a') }}" rel="stylesheet">
     <style>
         /* Estilos opcionales para el eslogan */
         .navbar-brand .slogan {
@@ -95,12 +98,12 @@
     </style>
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm py-3">
+    <nav class="navbar navbar-expand-lg navbar-light pm-cabecera py-2">
         <div class="container">
             <a class="navbar-brand fw-bold text-primary" href="{{ url_for('index') }}">
-                <img src="{{ url_for('static', filename='pymemarket_logo_transparent.png') }}" alt="Pymemarket Logo" style="height: 60px;">
+                <img src="{{ url_for('static', filename='pymemarket_logo_transparent.png') }}" alt="Pymemarket Logo" >
                 {# AQUÍ SE AÑADE EL ESlogan #}
-                <span class="slogan d-none d-md-inline-block">Tu próximo negocio empieza aquí.</span>
+                
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
@@ -114,15 +117,17 @@
                     {# AÑADIR ENLACE AL BLOG #}
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('blog_list') }}">Blog</a></li>
                 </ul>
+                <a class="pm-btn-publicar ms-lg-3 d-inline-block mb-2 mb-lg-0" href="{{ url_for('publicar') }}" data-cta="cabecera_publicar">Publicar anuncio gratis</a>
             </div>
         </div>
     </nav>
 
-    <div class="container mt-4 mb-5">
+    {# Las páginas con bandas a todo lo ancho (portada, ficha) cambian este bloque por "pm-ancho" #}
+    <div class="{% block contenedor %}container mt-4 mb-5{% endblock %}">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 {% for category, message in messages %}
-                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    <div class="alert alert-{{ category }} alert-dismissible fade show{{ ' container mt-3' if self.contenedor() | trim == 'pm-ancho' }}" role="alert">
                         {{ message }}
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
@@ -132,21 +137,47 @@
         {% block content %}{% endblock %}
     </div>
 
-    <footer class="footer mt-auto py-3 bg-light">
-    <div class="container text-center">
-        <span class="text-muted">
+    <footer class="pm-pie">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="pm-pie-marca">Pymemarket</div>
+                <p class="mt-2 mb-0" style="max-width: 24rem">Portal de compraventa y traspaso de negocios en España. ¿Prefieres que un profesional lleve la operación? <a class="pm-pie-ac" href="https://acpartners.es/">Valoraciones e intermediación profesional con AC Partners</a>.</p>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <h2>Comprar</h2>
+                <ul>
+                    <li><a href="{{ url_for('comprar') }}">Anuncios</a></li>
+                    <li><a href="{{ url_for('guia_traspaso') }}">Traspasos</a></li>
+                </ul>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <h2>Vender</h2>
+                <ul>
+                    <li><a href="{{ url_for('publicar') }}">Publicar gratis</a></li>
+                    <li><a href="{{ url_for('valorar_empresa') }}" data-calc-origen="pie">Calculadora</a></li>
+                    <li><a href="{{ url_for('blog_list') }}">Blog</a></li>
+                </ul>
+            </div>
+            <div class="col-12 col-md-4 col-lg-3">
+                <h2>Pymemarket</h2>
+                <ul>
+                    <li><a href="{{ url_for('quienes_somos') }}">Quiénes somos</a></li>
+                    <li><a href="{{ url_for('contacto') }}">Contacto</a></li>
+                    <li>
+                        <a href="https://www.instagram.com/pymemarket.es/" target="_blank" rel="noopener"><i class="bi bi-instagram" aria-hidden="true"></i> Instagram</a> ·
+                        <a href="https://www.facebook.com/821220284412125" target="_blank" rel="noopener"><i class="bi bi-facebook" aria-hidden="true"></i> Facebook</a> ·
+                        <a href="https://www.linkedin.com/company/pymemarket-es/" target="_blank" rel="noopener"><i class="bi bi-linkedin" aria-hidden="true"></i> LinkedIn</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <div class="pm-pie-legal">
             &copy; {{ current_year }} Pymemarket. Todos los derechos reservados.
-            <a href="{{ url_for('quienes_somos') }}">Quiénes somos</a> |
-            <a href="{{ url_for('contacto') }}">Contacto</a> |
-            <a href="{{ url_for('nota_legal') }}">Aviso Legal y Condiciones de Uso</a> |
-            <a href="{{ url_for('politica_privacidad') }}">Política de Privacidad</a> |
+            <a href="{{ url_for('nota_legal') }}">Aviso legal y condiciones de uso</a> ·
+            <a href="{{ url_for('politica_privacidad') }}">Política de privacidad</a> ·
             <a href="{{ url_for('politica_cookies') }}">Política de cookies</a>
-            <br>Valoraciones e intermediación profesional: <a href="https://acpartners.es/">AC Partners</a>
-            <br>Síguenos en
-            <a href="https://www.instagram.com/pymemarket.es/" target="_blank" rel="noopener"><i class="bi bi-instagram" aria-hidden="true"></i> Instagram</a> |
-            <a href="https://www.facebook.com/821220284412125" target="_blank" rel="noopener"><i class="bi bi-facebook" aria-hidden="true"></i> Facebook</a> |
-            <a href="https://www.linkedin.com/company/pymemarket-es/" target="_blank" rel="noopener"><i class="bi bi-linkedin" aria-hidden="true"></i> LinkedIn</a>
-        </span>
+        </div>
     </div>
     </footer>
 
