@@ -58,7 +58,7 @@
         {% if not con_imagen %}<p class="pm-tarjeta-lugar mt-1"><strong>Precio:</strong> {{ precio(e) }}</p>{% endif %}
         <p class="pm-tarjeta-fact mb-0 pm-tarjeta-cuerpo-gap">
             <span>Factura al año</span>
-            <span>{% if e['facturacion'] is not none %}{{ e['facturacion'] | euro_format }}{% else %}No indicada{% endif %}</span>
+            <span>{% if e['facturacion'] %}{{ e['facturacion'] | euro_format }}{% else %}No indicada{% endif %}</span>
         </p>
     </div>
 </article>

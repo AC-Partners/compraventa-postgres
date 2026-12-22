@@ -36,7 +36,7 @@
     <span class="d-block mt-3 small text-secondary">Precio</span>
     <span class="pm-cartel-precio">{{ anuncio.precio(empresa) }}</span>
     <dl class="mt-2">
-        <div class="pm-cartel-fila"><dt>Facturación anual</dt><dd>{% if empresa.facturacion is not none %}{{ empresa.facturacion | euro_format }}{% else %}No indicada{% endif %}</dd></div>
+        <div class="pm-cartel-fila"><dt>Facturación anual</dt><dd>{% if empresa.facturacion %}{{ empresa.facturacion | euro_format }}{% else %}No indicada{% endif %}</dd></div>
         {% if empresa.resultado_antes_impuestos is not none %}
         <div class="pm-cartel-fila"><dt>Resultado antes de impuestos</dt><dd>{{ empresa.resultado_antes_impuestos | euro_format }}</dd></div>
         {% endif %}
