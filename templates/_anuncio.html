@@ -41,28 +41,25 @@
 {% if e['precio_venta'] is not none and e['precio_venta'] > 1 %}{{ e['precio_venta'] | euro_format }}{% else %}A consultar{% endif %}
 {%- endmacro %}
 
-{# Tarjeta de los listados: toda la tarjeta enlaza al anuncio #}
+{# Tarjeta de los listados: foto con la etiqueta de precio de papel; toda la tarjeta enlaza al anuncio #}
 {% macro tarjeta(e, loop_index=1, con_imagen=True) -%}
 <article class="card h-100 pm-tarjeta">
-    {% if con_imagen %}{{ portada(e, lazy=loop_index > 3) }}{% endif %}
-    <div class="card-body d-flex flex-column">
-        <h3 class="h5 pm-tarjeta-titulo">
+    {% if con_imagen %}
+    <div class="pm-tarjeta-foto">
+        {{ portada(e, lazy=loop_index > 3) }}
+        <span class="pm-etiqueta-precio">{{ precio(e) }}</span>
+    </div>
+    {% endif %}
+    <div class="card-body d-flex flex-column{{ '' if con_imagen else ' pt-3' }}">
+        <h3 class="h5 pm-tarjeta-titulo fw-bold mb-1">
             <a href="{{ url_for('detalle', empresa_id=e['id']) }}" class="stretched-link">{{ e['tipo_negocio'] or 'Negocio en venta' }}</a>
         </h3>
-        <p class="pm-tarjeta-lugar">
-            <i class="bi bi-geo-alt" aria-hidden="true"></i> {{ e['ubicacion'] or 'España' }}{% if e['actividad'] %} · {{ e['actividad'] }}{% endif %}
+        <p class="pm-tarjeta-lugar">{{ e['ubicacion'] or 'España' }}{% if e['actividad'] %} · {{ e['actividad'] }}{% endif %}</p>
+        {% if not con_imagen %}<p class="pm-tarjeta-lugar mt-1"><strong>Precio:</strong> {{ precio(e) }}</p>{% endif %}
+        <p class="pm-tarjeta-fact mb-0 pm-tarjeta-cuerpo-gap">
+            <span>Factura al año</span>
+            <span>{% if e['facturacion'] is not none %}{{ e['facturacion'] | euro_format }}{% else %}No indicada{% endif %}</span>
         </p>
-        <dl class="pm-cifras mt-auto">
-            <div>
-                <dt>Precio</dt>
-                <dd>{{ precio(e) }}</dd>
-            </div>
-            <div>
-                <dt>Facturación</dt>
-                <dd>{% if e['facturacion'] is not none %}{{ e['facturacion'] | euro_format }}{% else %}No indicada{% endif %}</dd>
-            </div>
-        </dl>
-        <span class="pm-tarjeta-ver" aria-hidden="true">Ver anuncio</span>
     </div>
 </article>
 {%- endmacro %}

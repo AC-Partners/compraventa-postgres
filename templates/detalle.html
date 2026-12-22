@@ -26,8 +26,25 @@
 </script>
 {% endblock %}
 
+{% block contenedor %}pm-ancho{% endblock %}
+
 {% block content %}
-<div class="container py-4 pm-con-barra">
+{# Cartel de papel con las cifras del anuncio: en móvil va bajo la foto y en ordenador en la columna derecha #}
+{% macro cartel_cifras(clase='') -%}
+<div class="pm-cartel pm-cartel-ficha {{ clase }}">
+    <span class="pm-cartel-titulo">Se vende</span>
+    <span class="d-block mt-3 small text-secondary">Precio</span>
+    <span class="pm-cartel-precio">{{ anuncio.precio(empresa) }}</span>
+    <dl class="mt-2">
+        <div class="pm-cartel-fila"><dt>Facturación anual</dt><dd>{% if empresa.facturacion is not none %}{{ empresa.facturacion | euro_format }}{% else %}No indicada{% endif %}</dd></div>
+        {% if empresa.resultado_antes_impuestos is not none %}
+        <div class="pm-cartel-fila"><dt>Resultado antes de impuestos</dt><dd>{{ empresa.resultado_antes_impuestos | euro_format }}</dd></div>
+        {% endif %}
+    </dl>
+</div>
+{%- endmacro %}
+
+<div class="container pm-ficha pb-5">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Inicio</a></li>
@@ -35,35 +52,19 @@
             <li class="breadcrumb-item active" aria-current="page">{{ empresa.tipo_negocio or 'Negocio' }}</li>
         </ol>
     </nav>
-    <h1 class="pm-ficha-titulo text-primary">{{ empresa.tipo_negocio or 'Negocio' }} en venta{% if empresa.ubicacion %} en {{ empresa.ubicacion | title }}{% endif %}</h1>
-    <p class="pm-tarjeta-lugar mb-3"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ empresa.ubicacion or 'España' }}{% if empresa.actividad %} · {{ empresa.actividad }}{% endif %} · Ref. #{{ empresa.id }}</p>
-    <div class="row g-4">
+    <h1 class="pm-ficha-titulo mb-2">{{ empresa.tipo_negocio or 'Negocio' }} en venta{% if empresa.ubicacion %} en {{ empresa.ubicacion | title }}{% endif %}</h1>
+    <p class="pm-tarjeta-lugar mb-4">{{ empresa.ubicacion or 'España' }}{% if empresa.actividad %} · {{ empresa.actividad }}{% endif %} · Ref. #{{ empresa.id }}</p>
+    <div class="row g-4 g-lg-5">
         <div class="col-lg-7">
             {{ anuncio.portada(empresa, alto=400, lazy=False) }}
 
-            {# Las tres cifras que más se miran, arriba y en grande #}
-            <dl class="pm-cifras pm-cifras-ficha mt-3">
-                <div>
-                    <dt>Precio</dt>
-                    <dd>{{ anuncio.precio(empresa) }}</dd>
-                </div>
-                <div>
-                    <dt>Facturación anual</dt>
-                    <dd>{% if empresa.facturacion is not none %}{{ empresa.facturacion | euro_format }}{% else %}No indicada{% endif %}</dd>
-                </div>
-                {% if empresa.resultado_antes_impuestos is not none %}
-                <div>
-                    <dt>Resultado antes de impuestos</dt>
-                    <dd>{{ empresa.resultado_antes_impuestos | euro_format }}</dd>
-                </div>
-                {% endif %}
-            </dl>
+            <div class="d-lg-none mt-4">{{ cartel_cifras() }}</div>
 
-            <h2 class="h5 mt-4">Descripción del negocio</h2>
+            <h2 class="pm-ficha-h2">Sobre el negocio</h2>
             <p class="pm-descripcion">{{ empresa.descripcion }}</p>
 
             {# Resto de datos: solo los que el anunciante ha rellenado #}
-            <h2 class="h5 mt-4">Datos del anuncio</h2>
+            <h2 class="pm-ficha-h2">Datos del anuncio</h2>
             <ul class="list-unstyled pm-datos">
                 <li><span>Referencia</span> #{{ empresa.id }}</li>
                 {% if empresa.actividad %}<li><span>Actividad</span> {% if actividad_canonica %}<a href="{{ url_for('listado_actividad', slug=slug_actividad) }}">{{ empresa.actividad }}</a>{% else %}{{ empresa.actividad }}{% endif %}</li>{% endif %}
@@ -72,32 +73,43 @@
                 {% if empresa.numero_empleados is not none %}<li><span>Empleados</span> {{ empresa.numero_empleados }}</li>{% endif %}
                 {% if empresa.deuda is not none %}<li><span>Deuda</span> {{ empresa.deuda | euro_format }}</li>{% endif %}
             </ul>
+
+            {% if empresa.facturacion is not none and empresa.facturacion >= 1000000 %}
+            <div class="border rounded-3 p-3 mt-4 small">
+                <strong>¿Vas a comprar una empresa de este tamaño?</strong>
+                Con una facturación de {{ empresa.facturacion | euro_format }}, conviene revisar las cuentas, los contratos y el precio con
+                <a href="https://acpartners.es/service/venta-empresas/" target="_blank" rel="noopener">asesoramiento profesional en la compra de empresas</a>.
+            </div>
+            {% endif %}
         </div>
 
         <div class="col-lg-5">
-            {# Formulario de interés: llega solo a Pyme Market (EMAIL_DESTINO), nunca al anunciante #}
-            <div class="card p-3 p-md-4 shadow-sm pm-ficha-contacto" id="solicitar-info">
-                <h2 class="h5 card-title text-primary">Pedir información sobre este negocio</h2>
-                <p class="small text-muted">Te respondemos nosotros; el anunciante no recibe tus datos.</p>
-                <form method="POST" action="{{ url_for('detalle', empresa_id=empresa.id) }}" id="formInfoAnuncio">
-                    <div class="mb-3">
-                        <label for="nombre_interesado" class="form-label">Nombre</label>
-                        <input type="text" class="form-control" id="nombre_interesado" name="nombre" required autocomplete="name">
-                    </div>
-                    <div class="mb-3">
-                        <label for="email_interesado" class="form-label">Email</label>
-                        <input type="email" class="form-control" id="email_interesado" name="email" required autocomplete="email">
-                    </div>
-                    <div class="mb-3">
-                        <label for="telefono_interesado" class="form-label">Teléfono <span class="text-muted">(opcional)</span></label>
-                        <input type="tel" class="form-control" id="telefono_interesado" name="telefono" autocomplete="tel">
-                    </div>
-                    <div class="mb-3">
-                        <label for="mensaje_interes" class="form-label">Mensaje</label>
-                        <textarea class="form-control" id="mensaje_interes" name="mensaje" rows="3" required>Hola, me interesa el anuncio #{{ empresa.id }} ({{ empresa.tipo_negocio or 'negocio' }}{% if empresa.ubicacion %} en {{ empresa.ubicacion }}{% endif %}). ¿Podéis enviarme más información?</textarea>
-                    </div>
-                    <button type="submit" class="btn btn-primary btn-lg w-100"><i class="bi bi-envelope me-2" aria-hidden="true"></i>Pedir información</button>
-                </form>
+            <div class="pm-ficha-lateral">
+                <div class="d-none d-lg-block">{{ cartel_cifras() }}</div>
+                {# Formulario de interés: llega solo a Pyme Market (EMAIL_DESTINO), nunca al anunciante #}
+                <div class="card p-3 p-md-4 pm-ficha-contacto" id="solicitar-info">
+                    <h2 class="h5 card-title text-primary fw-bold">Pedir información sobre este negocio</h2>
+                    <p class="small text-muted">Te respondemos nosotros; el anunciante no recibe tus datos.</p>
+                    <form method="POST" action="{{ url_for('detalle', empresa_id=empresa.id) }}" id="formInfoAnuncio">
+                        <div class="mb-3">
+                            <label for="nombre_interesado" class="form-label">Nombre</label>
+                            <input type="text" class="form-control" id="nombre_interesado" name="nombre" required autocomplete="name">
+                        </div>
+                        <div class="mb-3">
+                            <label for="email_interesado" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email_interesado" name="email" required autocomplete="email">
+                        </div>
+                        <div class="mb-3">
+                            <label for="telefono_interesado" class="form-label">Teléfono <span class="text-muted">(opcional)</span></label>
+                            <input type="tel" class="form-control" id="telefono_interesado" name="telefono" autocomplete="tel">
+                        </div>
+                        <div class="mb-3">
+                            <label for="mensaje_interes" class="form-label">Mensaje</label>
+                            <textarea class="form-control" id="mensaje_interes" name="mensaje" rows="3" required>Hola, me interesa el anuncio #{{ empresa.id }} ({{ empresa.tipo_negocio or 'negocio' }}{% if empresa.ubicacion %} en {{ empresa.ubicacion }}{% endif %}). ¿Podéis enviarme más información?</textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg w-100"><i class="bi bi-envelope me-2" aria-hidden="true"></i>Pedir información</button>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
@@ -110,46 +122,36 @@
         </div>
         <a href="#solicitar-info" class="btn btn-primary fw-bold" data-cta="ficha_barra_movil">Pedir información</a>
     </div>
-    {% if empresa.facturacion is not none and empresa.facturacion >= 1000000 %}
-    <div class="border rounded p-3 mt-4 small">
-        <strong>¿Vas a comprar una empresa de este tamaño?</strong>
-        Con una facturación de {{ empresa.facturacion | euro_format }}, conviene revisar las cuentas, los contratos y el precio con
-        <a href="https://acpartners.es/service/venta-empresas/" target="_blank" rel="noopener">asesoramiento profesional en la compra de empresas</a>.
-    </div>
-    {% endif %}
-    <div class="card bg-light border-0 p-4 mt-5">
+
+    <div class="pm-ficha-vender p-4 mt-5">
         <div class="row align-items-center">
             <div class="col-md-8">
-                <h2 class="h5 mb-1">¿Tienes un negocio{% if actividad_canonica %} de {{ actividad_canonica | lower }}{% endif %} y piensas venderlo?</h2>
+                <h2 class="h5 mb-1 fw-bold text-primary">¿Tienes un negocio{% if actividad_canonica %} de {{ actividad_canonica | lower }}{% endif %} y piensas venderlo?</h2>
                 <p class="mb-0">Calcula gratis cuánto vale con nuestra calculadora o publica tu anuncio gratis.</p>
             </div>
             <div class="col-md-4 text-md-end mt-3 mt-md-0">
                 <a href="{{ url_for('valorar_empresa') }}" class="btn btn-primary mb-2" data-calc-origen="anuncio">¿Cuánto vale mi negocio?</a>
-                <a href="{{ url_for('publicar') }}" class="btn btn-outline-success mb-2">Publicar gratis</a>
+                <a href="{{ url_for('publicar') }}" class="btn btn-outline-primary mb-2">Publicar gratis</a>
             </div>
         </div>
     </div>
+</div>
 
-    {% if relacionados %}
-    <h2 class="h4 mt-5">Otros negocios que te pueden interesar</h2>
-    <div class="row row-cols-1 row-cols-md-3 g-3">
+{% if relacionados %}
+<section class="pm-banda pm-banda-suave pm-con-barra">
+<div class="container">
+    <h2 class="pm-titulo-seccion mb-4">Otros negocios que te pueden interesar</h2>
+    <div class="row row-cols-1 row-cols-md-3 g-4">
         {% for r in relacionados %}
-        <div class="col">
-            <a class="card h-100 p-3 text-decoration-none" href="{{ url_for('detalle', empresa_id=r['id']) }}">
-                <span class="fw-bold">{{ r['tipo_negocio'] or 'Negocio en venta' }}</span>
-                <span class="text-muted small">{{ r['ubicacion'] }}{% if r['precio_venta'] and r['precio_venta'] > 1 %} · {{ r['precio_venta'] | euro_format }}{% endif %}</span>
-            </a>
-        </div>
+        <div class="col">{{ anuncio.tarjeta(r, 4) }}</div>
         {% endfor %}
     </div>
-    {% endif %}
-
-    <div class="row mt-4">
-        <div class="col-12">
-            <a href="{{ url_for('listado_provincia', slug=slug_provincia) if provincia_canonica else url_for('index') }}" class="btn btn-secondary"><i class="bi bi-arrow-left me-2"></i>Volver al listado</a>
-        </div>
-    </div>
+    <p class="mt-4 mb-0"><a href="{{ url_for('listado_provincia', slug=slug_provincia) if provincia_canonica else url_for('index') }}" class="fw-bold"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Volver al listado</a></p>
 </div>
+</section>
+{% else %}
+<div class="container pb-5 pm-con-barra"><a href="{{ url_for('listado_provincia', slug=slug_provincia) if provincia_canonica else url_for('index') }}" class="fw-bold"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Volver al listado</a></div>
+{% endif %}
 <script>
 // Analytics: petición de información desde la ficha, y barra fija de móvil que se oculta al llegar al formulario
 (function () {

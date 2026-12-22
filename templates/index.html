@@ -33,190 +33,226 @@
 
 {% block robots %}{% if noindex %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
 
+{% block contenedor %}pm-ancho{% endblock %}
+
 {% block content %}
-{% if seo %}
-<nav aria-label="breadcrumb">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Inicio</a></li>
-        {% if seo.breadcrumb_padre %}<li class="breadcrumb-item"><a href="{{ seo.breadcrumb_padre.url }}">{{ seo.breadcrumb_padre.nombre }}</a></li>{% endif %}
-        <li class="breadcrumb-item active" aria-current="page">{{ seo.breadcrumb }}</li>
-    </ol>
-</nav>
-{% endif %}
-<div class="text-center mb-3">
-    <h1 class="text-primary">{{ seo.h1 if seo else 'Negocios en venta y traspasos en España' }}</h1>
-</div>
+{% set filtros_extra = request.args.get('sector') or (request.args.get('max_precio') and request.args.get('max_precio') != '1000000') or (request.args.get('max_facturacion_slider') and request.args.get('max_facturacion_slider') != '10000000') %}
+{% set escaparate = empresas[0] if empresas else none %}
 
-<p class="lead text-center mb-4">
-    {% if seo %}{{ seo.intro | safe }}{% else %}Hoteles, empresas de transporte, fábricas, empresas de limpieza, tiendas online y negocios de todos los sectores, con <strong>precio y facturación</strong> de cada anuncio.{% endif %}
-</p>
+{# Portada: titular, buscador y cartel con el último anuncio publicado #}
+<section class="pm-banda-blanca">
+<div class="container pm-hero">
+    {% if seo %}
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Inicio</a></li>
+            {% if seo.breadcrumb_padre %}<li class="breadcrumb-item"><a href="{{ seo.breadcrumb_padre.url }}">{{ seo.breadcrumb_padre.nombre }}</a></li>{% endif %}
+            <li class="breadcrumb-item active" aria-current="page">{{ seo.breadcrumb }}</li>
+        </ol>
+    </nav>
+    {% endif %}
+    <div class="row g-4 g-lg-5 align-items-center">
+        <div class="{{ 'col-lg-7' if escaparate else 'col-12' }}">
+            <h1>{{ seo.h1 if seo else 'Negocios en venta y traspasos en España' }}</h1>
+            <p class="pm-hero-intro">
+                {% if seo %}{{ seo.intro | safe }}{% else %}Bares, peluquerías, talleres, clínicas, tiendas y empresas de todos los sectores. Cada anuncio dice cuánto factura y cuánto pide el vendedor.{% endif %}
+            </p>
 
-{# Llamadas a la acción: comprador (contacto), vendedor (publicar) y calculadora. data-cta se mide en Google Analytics #}
-<div class="hero-ctas mx-auto mb-4">
-    {# Móvil: botones apilados. Ordenador (lg): los tres en una fila. #}
-    <div class="hero-ctas-botones mb-2">
-    <a href="{{ url_for('comprar') }}" class="btn btn-primary btn-lg w-100 mb-2 fw-bold hero-cta-comprar" data-cta="comprar"><i class="bi bi-search me-2"></i>Quiero comprar un negocio</a>
-    <a href="{{ url_for('publicar') }}" class="btn btn-outline-success btn-lg w-100 mb-2 fw-bold hero-cta-vender" data-cta="vender">Quiero vender: anúnciate gratis</a>
-    <a href="{{ url_for('valorar_empresa') }}" class="btn btn-calc btn-lg w-100 mb-2 fw-bold" data-cta="calcular" data-calc-origen="portada_cabecera"><i class="bi bi-calculator me-2"></i>Valora tu negocio gratis</a>
-    </div>
-    <div class="text-center"><a href="#anuncios" class="fw-semibold text-decoration-none" data-cta="ver_anuncios">o mira los anuncios publicados <i class="bi bi-arrow-down"></i></a></div>
-</div>
-
-{# En móvil los filtros van plegados tras un botón; en escritorio se ven siempre. Si hay filtros aplicados, se abren. #}
-{% set filtros_activos = request.args.get('actividad') or request.args.get('sector') or request.args.get('provincia') or request.args.get('max_precio') or request.args.get('min_facturacion_slider') %}
-<div class="d-md-none mb-3">
-    <button class="btn btn-outline-primary w-100" type="button" data-bs-toggle="collapse" data-bs-target="#filtrosAnuncios"
-            aria-expanded="{{ 'true' if filtros_activos else 'false' }}" aria-controls="filtrosAnuncios">
-        <i class="bi bi-funnel me-1"></i> Filtrar por actividad, provincia o precio
-    </button>
-</div>
-<form method="GET" action="{{ url_for('index') }}" class="mb-4 collapse d-md-block{{ ' show' if filtros_activos }}" id="filtrosAnuncios">
-    <div class="card p-3 shadow-sm mb-4">
-        <div class="row g-3 align-items-end">
-
-            <div class="col-md-4">
-                <label for="actividad" class="form-label">Actividad</label>
-                <select class="form-select" id="actividad" name="actividad">
-                    <option value="">Todas las actividades</option>
-                    {% for act in actividades %}
-                        <option value="{{ act }}" {% if request.args.get('actividad') == act %}selected{% endif %}>{{ act }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div class="col-md-4">
-                <label for="sector" class="form-label">Sector</label>
-                <select class="form-select" id="sector" name="sector">
-                    <option value="">Todos los sectores</option>
-                    {# Los sectores se cargarán dinámicamente mediante JavaScript #}
-                </select>
-            </div>
-
-            <div class="col-md-2">
-                <label for="pais" class="form-label">País</label>
-                <select class="form-select" id="pais" name="pais" disabled>
-                    <option value="España" selected>España</option>
-                </select>
-            </div>
-
-            <div class="col-md-2">
-                <label for="provincia" class="form-label">Ubicación</label>
-                <select class="form-select" id="provincia" name="provincia">
-                    <option value="">Todas</option>
-                    {% for provincia in provincias %} {# Usando la lista de provincias pasada desde app.py #}
-                        <option value="{{ provincia }}" {% if request.args.get('provincia') == provincia %}selected{% endif %}>{{ provincia }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div class="col-md-4">
-                <label for="facturacion-slider" class="form-label">Rango de Facturación: <span id="facturacionValor"></span></label>
-                <input type="range" class="form-range" id="facturacion-slider" name="facturacion-slider" min="0" max="10000000" step="10000">
-                <input type="hidden" id="min_facturacion_slider" name="min_facturacion_slider" value="0">
-                <input type="hidden" id="max_facturacion_slider" name="max_facturacion_slider" value="10000000">
-            </div>
-
-            <div class="col-md-4">
-                <label for="precio_venta" class="form-label">Precio máximo (€): <span id="precioValor">{{ request.args.get('max_precio', 1000000) | int | euro_format }}</span></label>
-                <input type="range" class="form-range" name="max_precio" id="precio_venta" min="10000" max="5000000" step="10000"
-                        value="{{ request.args.get('max_precio', 1000000) }}"
-                        oninput="document.getElementById('precioValor').innerText = formatNumberEuro(this.value);">
-            </div>
-            <div class="col-md-2 d-grid">
-                <button type="submit" class="btn btn-primary mt-3">
-                    <i class="bi bi-filter-circle me-1"></i> Filtrar
+            {# Buscador: actividad y provincia; el resto de filtros, plegado #}
+            <form method="GET" action="{{ url_for('index') }}" id="filtrosAnuncios">
+                <div class="pm-buscador">
+                    <label for="actividad">Qué negocio buscas
+                        <select class="form-select" id="actividad" name="actividad">
+                            <option value="">Todas las actividades</option>
+                            {% for act in actividades %}
+                                <option value="{{ act }}" {% if request.args.get('actividad') == act %}selected{% endif %}>{{ act }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label for="provincia">Dónde
+                        <select class="form-select" id="provincia" name="provincia">
+                            <option value="">Toda España</option>
+                            {% for provincia in provincias %}
+                                <option value="{{ provincia }}" {% if request.args.get('provincia') == provincia %}selected{% endif %}>{{ provincia }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-search me-2" aria-hidden="true"></i>Buscar</button>
+                </div>
+                <button class="btn btn-link px-0 mt-2 pm-mas-filtros" type="button" data-bs-toggle="collapse" data-bs-target="#filtrosExtra"
+                        aria-expanded="{{ 'true' if filtros_extra else 'false' }}" aria-controls="filtrosExtra">
+                    <i class="bi bi-sliders me-1" aria-hidden="true"></i>Más filtros: sector, facturación y precio
                 </button>
+                <div class="collapse{{ ' show' if filtros_extra }}" id="filtrosExtra">
+                    <div class="pm-filtros-extra row g-3 mx-0">
+                        <div class="col-md-4">
+                            <label for="sector" class="form-label">Sector</label>
+                            <select class="form-select" id="sector" name="sector">
+                                <option value="">Todos los sectores</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="facturacion-slider" class="form-label">Facturación: <span id="facturacionValor"></span></label>
+                            <input type="range" class="form-range" id="facturacion-slider" name="facturacion-slider" min="0" max="10000000" step="10000">
+                            <input type="hidden" id="min_facturacion_slider" name="min_facturacion_slider" value="0">
+                            <input type="hidden" id="max_facturacion_slider" name="max_facturacion_slider" value="10000000">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="precio_venta" class="form-label">Precio máximo: <span id="precioValor">{{ request.args.get('max_precio', 1000000) | int | euro_format }}</span></label>
+                            <input type="range" class="form-range" name="max_precio" id="precio_venta" min="10000" max="5000000" step="10000"
+                                   value="{{ request.args.get('max_precio', 1000000) }}">
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            {% if not seo and (enlaces_traspasos or enlaces_provincias) %}
+            <div class="pm-chips">
+                <span>Lo más buscado:</span>
+                {% for nombre, slug, total in enlaces_traspasos[:4] %}
+                <a class="pm-chip" href="{{ url_for('listado_traspaso', slug=slug) }}">{{ nombre }}</a>
+                {% endfor %}
+                {% for nombre, slug, total in enlaces_provincias[:2] %}
+                <a class="pm-chip d-none d-md-inline-block" href="{{ url_for('listado_provincia', slug=slug) }}">{{ nombre }}</a>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        {% if escaparate %}
+        <div class="col-lg-5">
+            <div class="pm-escaparate">
+                <div class="pm-escaparate-rotulo">Escaparate: último anuncio publicado</div>
+                <a class="pm-cartel" href="{{ url_for('detalle', empresa_id=escaparate['id']) }}" data-cta="escaparate">
+                    <span class="pm-cartel-titulo">Se vende</span>
+                    <span class="pm-cartel-negocio">{{ escaparate['tipo_negocio'] or 'Negocio en venta' }}</span>
+                    <span class="pm-cartel-lugar">{{ escaparate['ubicacion'] or 'España' }}{% if escaparate['actividad'] %} · {{ escaparate['actividad'] }}{% endif %}</span>
+                    <span class="pm-cartel-cifras">
+                        <span><small>Precio</small><span class="pm-cartel-precio">{{ anuncio.precio(escaparate) }}</span></span>
+                        {% if escaparate['facturacion'] is not none %}<span class="text-end"><small>Factura al año</small><span class="pm-cartel-fact">{{ escaparate['facturacion'] | euro_format }}</span></span>{% endif %}
+                    </span>
+                    <span class="pm-cartel-ver">Ver el anuncio</span>
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+</section>
+
+{# Tres caminos: franja de texto sobre banda gris, sin recuadros. data-cta se mide en Google Analytics #}
+<section class="pm-banda pm-banda-gris">
+<div class="container pm-caminos">
+    <div>
+        <h2>Quiero comprar</h2>
+        <p>Mira los anuncios con su precio y su facturación, y pide información sin compromiso.</p>
+        <a href="{{ url_for('comprar') }}" data-cta="comprar">Ver anuncios</a>
+    </div>
+    <div>
+        <h2>Quiero vender o traspasar</h2>
+        <p>Publica tu anuncio gratis, con el precio y lo que incluye el traspaso.</p>
+        <a href="{{ url_for('publicar') }}" data-cta="vender">Publicar gratis</a>
+    </div>
+    <div>
+        <h2>¿Cuánto vale mi negocio?</h2>
+        <p>Calcula un precio de referencia en un minuto, gratis y sin registrarte.</p>
+        <a href="{{ url_for('valorar_empresa') }}" data-cta="calcular" data-calc-origen="portada_cabecera">Usar la calculadora</a>
+    </div>
+</div>
+</section>
+
+{# Anuncios, sobre fondo blanco #}
+<section class="pm-banda pm-banda-blanca">
+<div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+        <h2 class="pm-titulo-seccion">{{ 'Anuncios publicados' if seo else 'Últimos negocios publicados' }}{% if empresas %} <span class="text-muted fs-5 fw-semibold">({{ seo.total if seo and seo.total is defined else empresas | length }})</span>{% endif %}</h2>
+    </div>
+    {% if empresas %}
+    <div id="anuncios" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        {% for e in empresas %}
+            <div class="col">
+                {{ anuncio.tarjeta(e, loop.index) }}
+            </div>
+        {% endfor %}
+    </div>
+    {% if seo and seo.ver_todos %}
+    <p class="text-center mt-4"><a href="{{ url_for('index') }}" class="btn btn-outline-primary">Ver todos los traspasos y negocios en venta ({{ seo.total }})</a></p>
+    {% endif %}
+    {% else %}
+    <div id="anuncios" class="alert alert-warning text-center" role="alert">
+        No hay anuncios con estos filtros. Prueba con otra provincia o actividad, o <a href="{{ url_for('index') }}">mira todos los anuncios</a>.
+    </div>
+    {% endif %}
+</div>
+</section>
+
+{# Calculadora y enlaces, sobre gris #}
+<section class="pm-banda pm-banda-suave">
+<div class="container">
+    <div class="pm-calc" aria-labelledby="calcHeroTitulo">
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-7">
+                <h2 id="calcHeroTitulo">¿Cuánto podrías pedir por tu negocio?</h2>
+                <p class="mb-4">La calculadora usa los múltiplos de mercado de tu sector. Solo necesitas tus ventas y tu beneficio del último año.</p>
+                <a href="{{ url_for('valorar_empresa') }}" class="pm-btn-calc" data-calc-origen="portada_bloque">Calcular el valor de mi negocio</a>
+            </div>
+            <div class="col-lg-5">
+                <ul class="list-unstyled mb-0 pm-calc-caja">
+                    <li><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>Gratis, sin registro y sin compromiso</li>
+                    <li><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>Múltiplos de mercado actualizados cada trimestre</li>
+                    <li><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>Resultado al instante, con un rango de precio orientativo</li>
+                </ul>
             </div>
         </div>
     </div>
-</form>
 
-{% if empresas %}
-<div id="anuncios" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-    {% for e in empresas %}
-        <div class="col">
-            {{ anuncio.tarjeta(e, loop.index) }}
-        </div>
-    {% endfor %}
-</div>
-{% if seo and seo.ver_todos %}
-<p class="text-center mt-4"><a href="{{ url_for('index') }}" class="btn btn-outline-primary">Ver todos los traspasos y negocios en venta ({{ seo.total }})</a></p>
-{% endif %}
-{% else %}
-<div class="alert alert-warning text-center" role="alert">
-    No se encontraron negocios disponibles.
-</div>
-{% endif %}
+    {% if seo and seo.bloque %}
+    {% set precios = empresas | map(attribute='precio_venta') | select | select('gt', 1) | list %}
+    <div class="mt-5 listado-texto" style="max-width: 52rem">
+        <h2 class="h3">{{ seo.bloque.titulo }}</h2>
+        {% set total_anuncios = seo.total if seo.total is defined else empresas | length %}
+        {% if empresas %}
+        <p><strong>Ahora hay {{ total_anuncios }} {{ 'negocio' if total_anuncios == 1 else 'negocios' }} {{ 'en venta ' if not seo.ver_todos }}{{ seo.lugar }} en Pymemarket</strong>{% if precios | length > 1 and not seo.ver_todos %}, con precios desde {{ precios | min | euro_format }} hasta {{ precios | max | euro_format }}{% endif %}.</p>
+        {% endif %}
+        {{ seo.bloque.texto | safe }}
+    </div>
+    {% endif %}
 
-{# Bloque destacado: acceso a la calculadora gratuita #}
-<section class="calc-hero p-4 p-md-5 shadow mt-5 mb-5" aria-labelledby="calcHeroTitulo">
-    <div class="row align-items-center g-4">
-        <div class="col-lg-7">
-            <span class="calc-hero-pill"><i class="bi bi-lightning-charge-fill me-1"></i>GRATIS · EN 1 MINUTO</span>
-            <h2 id="calcHeroTitulo" class="mt-3 mb-2">¿Cuánto vale tu negocio?</h2>
-            <p class="mb-3 fs-5 calc-hero-texto">Calcula un valor de referencia con los múltiplos de mercado de tu sector y descubre qué precio pedir si quieres venderlo o traspasarlo.</p>
-            <ul class="list-unstyled mb-0 calc-hero-lista">
-                <li><i class="bi bi-check-circle-fill text-warning me-2"></i>Sin registro y sin compromiso</li>
-                <li><i class="bi bi-check-circle-fill text-warning me-2"></i>Múltiplos de mercado actualizados cada trimestre</li>
-                <li><i class="bi bi-check-circle-fill text-warning me-2"></i>Resultado al instante, con un rango de precio orientativo</li>
+    {% if enlaces_provincias or enlaces_actividades or enlaces_traspasos %}
+    <div class="row g-4 mt-4 pm-enlaces">
+        <div class="col-md-4">
+            <h2>Traspasos por actividad</h2>
+            <ul>
+                <li><a href="{{ url_for('guia_traspaso') }}">Guía del traspaso</a></li>
+                {% for nombre, slug, total in enlaces_traspasos %}
+                <li><a href="{{ url_for('listado_traspaso', slug=slug) }}">{{ nombre }} ({{ total }})</a></li>
+                {% endfor %}
             </ul>
         </div>
-        <div class="col-lg-5 text-center">
-            <a href="{{ url_for('valorar_empresa') }}" class="btn btn-calc btn-lg w-100" data-calc-origen="portada_bloque"><i class="bi bi-calculator me-2"></i>Calcular el valor de mi negocio</a>
-            <p class="small mt-3 mb-0 calc-hero-texto">Solo necesitas tus ventas y tu resultado del último año.</p>
+        {% if enlaces_provincias %}
+        <div class="col-md-4">
+            <h2>Por provincia</h2>
+            <ul>
+                {% for nombre, slug, total in enlaces_provincias %}
+                <li><a href="{{ url_for('listado_provincia', slug=slug) }}">{{ nombre }} ({{ total }})</a></li>
+                {% endfor %}
+            </ul>
         </div>
+        {% endif %}
+        {% if enlaces_actividades %}
+        <div class="col-md-4">
+            <h2>Por sector</h2>
+            <ul>
+                {% for nombre, slug, total in enlaces_actividades %}
+                <li><a href="{{ url_for('listado_actividad', slug=slug) }}">{{ nombre }} ({{ total }})</a></li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
     </div>
-</section>
-
-{% if seo and seo.bloque %}
-{% set precios = empresas | map(attribute='precio_venta') | select | select('gt', 1) | list %}
-<section class="mt-5 mb-4 listado-texto">
-    <h2 class="h3">{{ seo.bloque.titulo }}</h2>
-    {% set total_anuncios = seo.total if seo.total is defined else empresas | length %}
-    {% if empresas %}
-    <p><strong>Ahora hay {{ total_anuncios }} {{ 'negocio' if total_anuncios == 1 else 'negocios' }} {{ 'en venta ' if not seo.ver_todos }}{{ seo.lugar }} en Pymemarket</strong>{% if precios | length > 1 and not seo.ver_todos %}, con precios desde {{ precios | min | euro_format }} hasta {{ precios | max | euro_format }}{% endif %}.</p>
     {% endif %}
-    {{ seo.bloque.texto | safe }}
-</section>
-{% endif %}
-
-<div class="card bg-light border-0 p-4 my-5 text-center">
-    <h2 class="h4">¿Quieres vender tu negocio?</h2>
-    <p class="mb-3">Publica tu anuncio gratis o calcula cuánto vale tu negocio.</p>
-    <div>
-        <a href="{{ url_for('publicar') }}" class="btn btn-success me-2 mb-2">Publicar anuncio gratis</a>
-        <a href="{{ url_for('valorar_empresa') }}" class="btn btn-outline-primary mb-2" data-calc-origen="portada_final">¿Cuánto vale mi negocio?</a>
-    </div>
-    <p class="small text-muted mt-3 mb-0">¿Prefieres que un profesional lleve la venta? <a href="https://acpartners.es/service/venta-empresas/">Intermediación en la compraventa de empresas con AC Partners</a>.</p>
 </div>
-
-{% if enlaces_provincias or enlaces_actividades or enlaces_traspasos %}
-<section class="mt-5">
-    <h2 class="h5">Traspasos por actividad</h2>
-    <ul class="list-inline">
-        <li class="list-inline-item mb-2"><a href="{{ url_for('guia_traspaso') }}">Guía del traspaso de negocios</a></li>
-        {% for nombre, slug, total in enlaces_traspasos %}
-        <li class="list-inline-item mb-2"><a href="{{ url_for('listado_traspaso', slug=slug) }}">{{ nombre }} ({{ total }})</a></li>
-        {% endfor %}
-    </ul>
-    {% if enlaces_provincias %}
-    <h2 class="h5 mt-4">Traspasos y negocios en venta por provincia</h2>
-    <ul class="list-inline">
-        {% for nombre, slug, total in enlaces_provincias %}
-        <li class="list-inline-item mb-2"><a href="{{ url_for('listado_provincia', slug=slug) }}">{{ nombre }} ({{ total }})</a></li>
-        {% endfor %}
-    </ul>
-    {% endif %}
-    {% if enlaces_actividades %}
-    <h2 class="h5 mt-4">Negocios en venta por sector</h2>
-    <ul class="list-inline">
-        {% for nombre, slug, total in enlaces_actividades %}
-        <li class="list-inline-item mb-2"><a href="{{ url_for('listado_actividad', slug=slug) }}">{{ nombre }} ({{ total }})</a></li>
-        {% endfor %}
-    </ul>
-    {% endif %}
 </section>
-{% endif %}
 
 <script>
     // Función JavaScript para formatear números al estilo europeo
