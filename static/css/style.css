@@ -564,6 +564,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .pm-ficha .pm-ficha-contacto { border: 1px solid var(--pm-borde-fuerte); border-radius: 16px; box-shadow: none !important; }
 @media (min-width: 992px) { .pm-ficha-lateral { position: sticky; top: 1.5rem; } .pm-ficha .pm-ficha-contacto { position: static; } }
 .pm-ficha-vender { background: var(--pm-gris); border-radius: 16px; }
+.pm-ficha-ayuda { border: 1px solid var(--bs-border-color); border-left: 4px solid var(--bs-primary); border-radius: 12px; background: #fff; }
 .pm-cabecera .nav-link { white-space: nowrap; }
 .pm-caminos a, .pm-enlaces a, .pm-mas-filtros, .pm-ficha a.fw-bold { text-decoration: none; }
 .pm-caminos a:hover, .pm-enlaces a:hover { text-decoration: underline; }

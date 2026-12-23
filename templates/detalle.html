@@ -74,13 +74,12 @@
                 {% if empresa.deuda is not none %}<li><span>Deuda</span> {{ empresa.deuda | euro_format }}</li>{% endif %}
             </ul>
 
-            {% if empresa.facturacion is not none and empresa.facturacion >= 1000000 %}
-            <div class="border rounded-3 p-3 mt-4 small">
-                <strong>¿Vas a comprar una empresa de este tamaño?</strong>
-                Con una facturación de {{ empresa.facturacion | euro_format }}, conviene revisar las cuentas, los contratos y el precio con
-                <a href="https://acpartners.es/service/venta-empresas/" target="_blank" rel="noopener">asesoramiento profesional en la compra de empresas</a>.
+            {# Ayuda profesional en la compra: terreno de AC Partners, Pymemarket enlaza a ella #}
+            <div class="pm-ficha-ayuda p-3 mt-4 small">
+                <strong class="text-primary"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>¿Te interesa este negocio?</strong>
+                Te podemos ayudar a valorar la empresa que te interesa, acompañarte en la revisión documental para asegurarte de que todo está correcto y elaborar el contrato de compraventa.
+                <a href="https://acpartners.es/service/venta-empresas/" target="_blank" rel="noopener" class="d-inline-block fw-bold mt-1" data-cta="ficha_ayuda_compra">Asesoramiento en la compra con AC Partners <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
             </div>
-            {% endif %}
         </div>
 
         <div class="col-lg-5">
