@@ -331,6 +331,7 @@ PROVINCIAS_ESPANA = [
 ACTIVIDADES_Y_SECTORES = {
     "Tecnología y Software": ["Desarrollo de Software", "Consultoría IT", "E-commerce", "Ciberseguridad", "SaaS"],
     "Servicios Profesionales": ["Asesoría y Consultoría", "Marketing Digital", "Diseño Gráfico", "Recursos Humanos", "Servicios Legales"],
+    "Servicios a Empresas": ["Limpieza", "Seguridad y Vigilancia", "Conserjería y Servicios Auxiliares", "Mantenimiento y Multiservicios", "Otros servicios a empresas"],
     "Hostelería y Restauración": ["Restaurantes", "Bares y Cafeterías", "Hoteles y Alojamientos", "Catering"],
     "Comercio al por Menor": ["Tiendas de Ropa", "Supermercados", "Electrónica", "Librerías", "Joyerías"],
     "Salud y Bienestar": ["Clínicas", "Fisioterapia y Masaje", "Gimnasios", "Centros de Estética", "Farmacias y Parafarmacias"],
@@ -1668,6 +1669,60 @@ def retitular_blog_antiguo(cur):
     cur.execute("INSERT INTO blog_migraciones (nombre) VALUES ('retitular-2026-11-28')")
 
 
+# Anuncios que estaban en «Otros» y pasan a una actividad propia (23 dic 2026).
+# Solo cambian actividad y sector, y solo si el anuncio sigue en «Otros» (si el vendedor ya lo cambió, no se toca).
+RECOLOCAR_ANUNCIOS = {
+    137: ("Servicios a Empresas", "Conserjería y Servicios Auxiliares"),  # Conserjería (Bizkaia)
+    138: ("Servicios a Empresas", "Seguridad y Vigilancia"),              # Vigilancia y seguridad (Bizkaia)
+    125: ("Servicios a Empresas", "Mantenimiento y Multiservicios"),      # Multiasistencia (Valencia)
+    82:  ("Servicios a Empresas", "Limpieza"),                            # Limpieza de prendas y textiles (Asturias)
+    48:  ("Servicios a Empresas", "Mantenimiento y Multiservicios"),      # Montaje y mantenimiento de estructuras metálicas (Alicante)
+    83:  ("Servicios a Empresas", "Otros servicios a empresas"),          # Copistería e impresión digital (Barcelona)
+    124: ("Servicios Profesionales", "Marketing Digital"),                # Agencia de marketing (Alicante)
+}
+MIGRACION_RECOLOCAR = 'recolocar-servicios-empresas-2026-12-23'
+
+
+def preparar_anuncios():
+    """Aplica RECOLOCAR_ANUNCIOS una sola vez, guardando antes una copia completa de cada anuncio en empresas_copia."""
+    if not DATABASE_URL:
+        return
+    conn = None
+    try:
+        conn = get_db_connection()
+        with conn.cursor() as cur:
+            cur.execute("SELECT pg_advisory_xact_lock(724002)")  # evita dos ejecuciones a la vez
+            cur.execute("CREATE TABLE IF NOT EXISTS anuncios_migraciones (nombre TEXT PRIMARY KEY, fecha TIMESTAMPTZ DEFAULT NOW())")
+            cur.execute("SELECT 1 FROM anuncios_migraciones WHERE nombre = %s", (MIGRACION_RECOLOCAR,))
+            if cur.fetchone():
+                conn.commit()
+                return
+            cur.execute("CREATE TABLE IF NOT EXISTS empresas_copia AS SELECT * FROM empresas WHERE FALSE")
+            cur.execute("ALTER TABLE empresas_copia ADD COLUMN IF NOT EXISTS copiado_en TIMESTAMPTZ DEFAULT NOW()")
+            cur.execute("ALTER TABLE empresas_copia ADD COLUMN IF NOT EXISTS motivo TEXT")
+            cur.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'empresas' ORDER BY ordinal_position")
+            columnas = ', '.join(c[0] for c in cur.fetchall())
+            for empresa_id, (actividad, sector) in RECOLOCAR_ANUNCIOS.items():
+                cur.execute("SELECT actividad FROM empresas WHERE id = %s", (empresa_id,))
+                fila = cur.fetchone()
+                if not fila or not (fila[0] or '').strip().lower().startswith('otros'):
+                    print(f"INFO Anuncios: #{empresa_id} no está en «Otros», se deja como está.")
+                    continue
+                cur.execute(f"INSERT INTO empresas_copia ({columnas}, motivo) SELECT {columnas}, %s FROM empresas WHERE id = %s",
+                            (MIGRACION_RECOLOCAR, empresa_id))
+                cur.execute("UPDATE empresas SET actividad = %s, sector = %s WHERE id = %s", (actividad, sector, empresa_id))
+                print(f"INFO Anuncios: #{empresa_id} pasa a {actividad} / {sector} (copia en empresas_copia).")
+            cur.execute("INSERT INTO anuncios_migraciones (nombre) VALUES (%s)", (MIGRACION_RECOLOCAR,))
+        conn.commit()
+    except Exception as e:
+        if conn:
+            conn.rollback()
+        print(f"ERROR Anuncios: no se pudieron recolocar los anuncios: {e}")
+    finally:
+        if conn:
+            conn.close()
+
+
 def preparar_blog():
     """Añade la columna publish_at si falta e importa los artículos nuevos de content/blog/."""
     if not DATABASE_URL:
@@ -2244,6 +2299,7 @@ def admin_delete_ad(empresa_id):
 
 # Prepara el blog al arrancar (columna de programación e importación de content/blog/)
 preparar_blog()
+preparar_anuncios()
 
 if __name__ == '__main__':
     # Usar el puerto proporcionado por Render o el 5000 por defecto
