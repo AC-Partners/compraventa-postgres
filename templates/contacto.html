@@ -2,7 +2,7 @@
 
 {% block title %}{% if comprador %}Te ayudamos a encontrar un negocio para comprar | Pymemarket{% else %}Contacto | Pymemarket, venta y traspaso de negocios{% endif %}{% endblock %}
 
-{% block description %}{% if comprador %}Cuéntanos qué negocio buscas y en qué provincia y te ayudamos a encontrarlo entre los negocios en venta y traspasos de nuestra base de datos.{% else %}¿Dudas sobre cómo vender, comprar o traspasar un negocio en Pymemarket? Escríbenos y te respondemos lo antes posible.{% endif %}{% endblock %}
+{% block description %}{% if comprador %}Cuéntanos qué negocio buscas, en qué provincia y con qué presupuesto, y te ayudamos a encontrarlo entre los negocios en venta y traspasos de nuestra base de datos.{% else %}¿Dudas sobre cómo vender, comprar o traspasar un negocio en Pymemarket? Escríbenos y te respondemos lo antes posible.{% endif %}{% endblock %}
 
 {% block content %}
 {% if comprador %}
@@ -14,7 +14,7 @@
 <div class="card p-4 shadow-sm mx-auto" style="max-width: 600px;">
     {% if comprador %}
     <p class="text-center text-muted lead">
-        Dinos qué tipo de negocio buscas y en qué provincia. Lo buscamos en nuestra base de datos y te escribimos con los negocios en venta y traspasos que encajen.
+        Dinos qué tipo de negocio buscas, en qué provincia y con qué presupuesto. Lo buscamos en nuestra base de datos y te escribimos con los negocios en venta y traspasos que encajen.
     </p>
     {% else %}
     <p class="text-center text-muted lead">
@@ -37,7 +37,11 @@
         </div>
         <div class="mb-3">
             <label for="negocio_buscado" class="form-label">¿Qué tipo de negocio buscas?</label>
-            <input type="text" class="form-control" id="negocio_buscado" name="negocio_buscado" maxlength="200" value="{{ request.form.get('negocio_buscado', '') }}" placeholder="Actividad o sector, tamaño, presupuesto…" required>
+            <input type="text" class="form-control" id="negocio_buscado" name="negocio_buscado" maxlength="200" value="{{ request.form.get('negocio_buscado', '') }}" placeholder="Actividad o sector, tamaño…" required>
+        </div>
+        <div class="mb-3">
+            <label for="presupuesto" class="form-label">Presupuesto aproximado (opcional):</label>
+            <input type="text" class="form-control" id="presupuesto" name="presupuesto" maxlength="100" value="{{ request.form.get('presupuesto', '') }}" placeholder="Por ejemplo, hasta 150.000 €">
         </div>
         <div class="mb-3">
             <label for="provincia_buscada" class="form-label">Provincia:</label>
