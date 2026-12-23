@@ -63,6 +63,29 @@
             </div>
         </div>
 
+        {# Escaparate de la portada: anuncio destacado #}
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <h2 class="h5 mb-1"><i class="bi bi-star me-2"></i>Escaparate de la portada</h2>
+                {% set destacado = (empresas | selectattr('id', 'equalto', escaparate_id) | first) if escaparate_id else none %}
+                {% if destacado and destacado.active %}
+                    <p class="mb-2">Ahora se muestra el anuncio <strong>#{{ destacado.id }} · {{ destacado.nombre }}</strong>.</p>
+                    <form method="POST" action="{{ url_for('admin_escaparate', admin_token=admin_token) }}" class="d-inline">
+                        <input type="hidden" name="empresa_id" value="">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">Quitar y mostrar el último publicado</button>
+                    </form>
+                {% elif destacado %}
+                    <p class="mb-2 text-danger">El anuncio elegido (#{{ destacado.id }}) está desactivado, así que se muestra el último publicado.</p>
+                    <form method="POST" action="{{ url_for('admin_escaparate', admin_token=admin_token) }}" class="d-inline">
+                        <input type="hidden" name="empresa_id" value="">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">Quitar la elección</button>
+                    </form>
+                {% else %}
+                    <p class="mb-0 text-muted">No hay anuncio elegido: se muestra el último publicado. Usa el botón «Destacar» de la tabla para elegir uno.</p>
+                {% endif %}
+            </div>
+        </div>
+
         <div class="table-responsive">
             <table class="table table-striped table-hover">
                 <thead>
@@ -97,6 +120,14 @@
                                 <a href="{{ url_for('editar', edit_token=empresa.token_edicion) }}" class="btn btn-warning btn-sm">Editar</a>
                             {% else %}
                                 <button class="btn btn-secondary btn-sm" disabled>No editable</button>
+                            {% endif %}
+                            {% if empresa.id == escaparate_id %}
+                                <span class="badge bg-warning text-dark ms-1">En el escaparate</span>
+                            {% elif empresa.active %}
+                                <form method="POST" action="{{ url_for('admin_escaparate', admin_token=admin_token) }}" class="d-inline">
+                                    <input type="hidden" name="empresa_id" value="{{ empresa.id }}">
+                                    <button type="submit" class="btn btn-outline-warning btn-sm ms-1">Destacar</button>
+                                </form>
                             {% endif %}
                         </td>
                     </tr>

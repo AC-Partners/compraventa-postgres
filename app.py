@@ -759,8 +759,14 @@ def index(seo=None, slug_provincia=None, slug_actividad=None, sectores_traspaso=
     con_filtros = any(request.args.get(k) for k in PARAMETROS_FILTRO)
     noindex = con_filtros or (seo is not None and not empresas) or slug_actividad in SECTORES_NOINDEX
 
+    # Escaparate: el anuncio destacado si está entre los que se listan; si no, el último publicado
+    escaparate = None
+    if empresas:
+        destacado_id = leer_escaparate_id()
+        escaparate = next((e for e in empresas if e['id'] == destacado_id), empresas[0])
+
     actividades_list = list(ACTIVIDADES_Y_SECTORES.keys())
-    return render_template('index.html', empresas=empresas, actividades=actividades_list, sectores=[],
+    return render_template('index.html', empresas=empresas, escaparate=escaparate, actividades=actividades_list, sectores=[],
                            actividades_dict=ACTIVIDADES_Y_SECTORES, provincias=PROVINCIAS_ESPANA,
                            seo=seo, noindex=noindex,
                            enlaces_provincias=contar_empresas_por('ubicacion'),
@@ -2202,7 +2208,8 @@ def admin():
     empresas = cur.fetchall()
     cur.close()
     conn.close()
-    return render_template('admin.html', empresas=empresas, admin_token=token, uso_calc=resumen_uso_calculadora())
+    return render_template('admin.html', empresas=empresas, admin_token=token, uso_calc=resumen_uso_calculadora(),
+                           escaparate_id=leer_escaparate_id())
 
 
 # Ruta para CAMBIAR EL ESTADO (Activar/Desactivar) de un anuncio desde el panel de administración
@@ -2294,6 +2301,61 @@ def admin_delete_ad(empresa_id):
         if conn:
             conn.close()
 
+    return redirect(url_for('admin', admin_token=admin_token))
+
+
+# ---------------------------------------------------------------
+# ESCAPARATE DE LA PORTADA: anuncio destacado elegido desde el panel
+# ---------------------------------------------------------------
+# Se guarda en la tabla ajustes (clave 'escaparate_id'). Sin anuncio elegido, o si el
+# elegido está desactivado o se ha borrado, el escaparate muestra el último publicado.
+def leer_escaparate_id():
+    if not DATABASE_URL:
+        return None
+    conn = None
+    try:
+        conn = get_db_connection()
+        with conn.cursor() as cur:
+            cur.execute("CREATE TABLE IF NOT EXISTS ajustes (clave TEXT PRIMARY KEY, valor TEXT)")
+            cur.execute("SELECT valor FROM ajustes WHERE clave = 'escaparate_id'")
+            fila = cur.fetchone()
+        conn.commit()
+        return int(fila[0]) if fila and fila[0] else None
+    except Exception as e:
+        print(f"ERROR Escaparate: no se pudo leer el anuncio destacado: {e}")
+        return None
+    finally:
+        if conn:
+            conn.close()
+
+
+@app.route('/admin/escaparate', methods=['POST'])
+@admin_required
+def admin_escaparate():
+    admin_token = request.args.get('admin_token')
+    empresa_id = request.form.get('empresa_id', type=int)
+    conn = None
+    try:
+        conn = get_db_connection()
+        with conn.cursor() as cur:
+            cur.execute("CREATE TABLE IF NOT EXISTS ajustes (clave TEXT PRIMARY KEY, valor TEXT)")
+            if empresa_id:
+                cur.execute("INSERT INTO ajustes (clave, valor) VALUES ('escaparate_id', %s) "
+                            "ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor", (str(empresa_id),))
+                mensaje = f'El anuncio #{empresa_id} ocupa ahora el escaparate de la portada.'
+            else:
+                cur.execute("DELETE FROM ajustes WHERE clave = 'escaparate_id'")
+                mensaje = 'Escaparate sin anuncio elegido: vuelve a mostrar el último publicado.'
+        conn.commit()
+        flash(mensaje, 'success')
+    except Exception as e:
+        if conn:
+            conn.rollback()
+        flash(f'Error al cambiar el escaparate: {e}', 'danger')
+        print(f"ERROR Escaparate: {e}")
+    finally:
+        if conn:
+            conn.close()
     return redirect(url_for('admin', admin_token=admin_token))
 
 

@@ -37,9 +37,8 @@
 
 {% block content %}
 {% set filtros_extra = request.args.get('sector') or (request.args.get('max_precio') and request.args.get('max_precio') != '1000000') or (request.args.get('max_facturacion_slider') and request.args.get('max_facturacion_slider') != '10000000') %}
-{% set escaparate = empresas[0] if empresas else none %}
 
-{# Portada: titular, buscador y cartel con el último anuncio publicado #}
+{# Portada: titular, buscador y cartel con el anuncio destacado (se elige en /admin; si no hay, el último publicado) #}
 <section class="pm-banda-blanca">
 <div class="container pm-hero">
     {% if seo %}
@@ -122,7 +121,7 @@
         {% if escaparate %}
         <div class="col-lg-5">
             <div class="pm-escaparate">
-                <div class="pm-escaparate-rotulo">Escaparate: último anuncio publicado</div>
+                <div class="pm-escaparate-rotulo">Escaparate: anuncio destacado</div>
                 <a class="pm-cartel" href="{{ url_for('detalle', empresa_id=escaparate['id']) }}" data-cta="escaparate">
                     <span class="pm-cartel-titulo">Se vende</span>
                     <span class="pm-cartel-negocio">{{ escaparate['tipo_negocio'] or 'Negocio en venta' }}</span>
