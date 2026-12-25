@@ -90,7 +90,7 @@
 <section id="anuncios" class="mb-5" aria-labelledby="anunciosTitulo">
     <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
         <h2 id="anunciosTitulo" class="h3 mb-0">Últimas empresas y negocios en venta</h2>
-        {% if total %}<a href="{{ url_for('index') }}#anuncios" class="fw-semibold">Ver los {{ total }} anuncios <i class="bi bi-arrow-right"></i></a>{% endif %}
+        {% if total %}<a href="{{ url_for('index') }}#anuncios" class="fw-semibold">Ver todos los anuncios <i class="bi bi-arrow-right"></i></a>{% endif %}
     </div>
     {% if empresas %}
     <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
