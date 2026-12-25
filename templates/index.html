@@ -223,7 +223,7 @@
             <ul>
                 <li><a href="{{ url_for('guia_traspaso') }}">Guía del traspaso</a></li>
                 {% for nombre, slug, total in enlaces_traspasos %}
-                <li><a href="{{ url_for('listado_traspaso', slug=slug) }}">{{ nombre }} ({{ total }})</a></li>
+                <li><a href="{{ url_for('listado_traspaso', slug=slug) }}">{{ nombre }}</a></li>
                 {% endfor %}
             </ul>
         </div>
@@ -232,7 +232,7 @@
             <h2>Por provincia</h2>
             <ul>
                 {% for nombre, slug, total in enlaces_provincias %}
-                <li><a href="{{ url_for('listado_provincia', slug=slug) }}">{{ nombre }} ({{ total }})</a></li>
+                <li><a href="{{ url_for('listado_provincia', slug=slug) }}">{{ nombre }}</a></li>
                 {% endfor %}
             </ul>
         </div>
@@ -242,7 +242,7 @@
             <h2>Por sector</h2>
             <ul>
                 {% for nombre, slug, total in enlaces_actividades %}
-                <li><a href="{{ url_for('listado_actividad', slug=slug) }}">{{ nombre }} ({{ total }})</a></li>
+                <li><a href="{{ url_for('listado_actividad', slug=slug) }}">{{ nombre }}</a></li>
                 {% endfor %}
             </ul>
         </div>
