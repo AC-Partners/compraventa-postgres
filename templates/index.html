@@ -164,7 +164,7 @@
 <section class="pm-banda pm-banda-blanca">
 <div class="container">
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
-        <h2 class="pm-titulo-seccion">{{ 'Anuncios publicados' if seo else 'Últimos negocios publicados' }}{% if empresas %} <span class="text-muted fs-5 fw-semibold">({{ seo.total if seo and seo.total is defined else empresas | length }})</span>{% endif %}</h2>
+        <h2 class="pm-titulo-seccion">{{ 'Anuncios publicados' if seo else 'Últimos negocios publicados' }}</h2>
     </div>
     {% if empresas %}
     <div id="anuncios" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
