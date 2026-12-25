@@ -175,7 +175,7 @@
         {% endfor %}
     </div>
     {% if seo and seo.ver_todos %}
-    <p class="text-center mt-4"><a href="{{ url_for('index') }}" class="btn btn-outline-primary">Ver todos los traspasos y negocios en venta ({{ seo.total }})</a></p>
+    <p class="text-center mt-4"><a href="{{ url_for('index') }}" class="btn btn-outline-primary">Ver todos los traspasos y negocios en venta</a></p>
     {% endif %}
     {% else %}
     <div id="anuncios" class="alert alert-warning text-center" role="alert">
@@ -209,9 +209,8 @@
     {% set precios = empresas | map(attribute='precio_venta') | select | select('gt', 1) | list %}
     <div class="mt-5 listado-texto" style="max-width: 52rem">
         <h2 class="h3">{{ seo.bloque.titulo }}</h2>
-        {% set total_anuncios = seo.total if seo.total is defined else empresas | length %}
         {% if empresas %}
-        <p><strong>Ahora hay {{ total_anuncios }} {{ 'negocio' if total_anuncios == 1 else 'negocios' }} {{ 'en venta ' if not seo.ver_todos }}{{ seo.lugar }} en Pymemarket</strong>{% if precios | length > 1 and not seo.ver_todos %}, con precios desde {{ precios | min | euro_format }} hasta {{ precios | max | euro_format }}{% endif %}.</p>
+        <p><strong>Ahora hay negocios {{ 'en venta ' if not seo.ver_todos }}{{ seo.lugar }} en Pymemarket</strong>{% if precios | length > 1 and not seo.ver_todos %}, con precios desde {{ precios | min | euro_format }} hasta {{ precios | max | euro_format }}{% endif %}.</p>
         {% endif %}
         {{ seo.bloque.texto | safe }}
     </div>
