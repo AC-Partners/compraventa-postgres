@@ -2409,6 +2409,7 @@ cache_bd.configurar_respaldo(_guardar_respaldo_gcs, _leer_respaldo_gcs)
 # Prepara el blog al arrancar (columna de programación e importación de content/blog/)
 preparar_blog()
 preparar_anuncios()
+cache_bd.invalidar()  # lo importado o cambiado al arrancar se ve ya en todos los procesos
 
 if __name__ == '__main__':
     # Usar el puerto proporcionado por Render o el 5000 por defecto

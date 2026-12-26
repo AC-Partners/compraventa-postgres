@@ -4,9 +4,13 @@ Por qué existe: Neon apaga la base de datos tras 5 minutos sin consultas y cobr
 plan gratuito) por cada hora encendida. Si cada visita (incluidos Google, Bing y otros bots)
 consulta la base de datos, nunca llega a dormirse. Con esta caché, las páginas públicas se
 sirven desde memoria y la base de datos solo se consulta:
-  - cuando caduca la copia (CACHE_TTL_SEGUNDOS, 6 horas por defecto),
-  - justo después de cualquier cambio hecho desde la web (publicar, editar, retirar, panel),
-    porque invalidar() marca la copia como caducada en todos los procesos de gunicorn.
+  - la primera vez que la necesita cada proceso (al arrancar o tras un despliegue),
+  - justo después de cualquier cambio hecho desde la web (publicar, editar, retirar, panel)
+    o de las tareas de arranque (importar artículos del blog), porque invalidar() marca la
+    copia como caducada en todos los procesos de gunicorn.
+Todos los cambios pasan por la web, así que la copia no caduca sola. Si algún día se cambian
+datos por fuera (p. ej. en la consola de Neon), se puede fijar CACHE_TTL_SEGUNDOS para que
+se refresque cada cierto tiempo.
 
 Si la base de datos no responde, se sirve la última copia buena que haya en memoria y, si el
 proceso acaba de arrancar y no tiene ninguna, la última copia guardada como respaldo (por
@@ -20,7 +24,7 @@ import time
 from datetime import date, datetime
 from decimal import Decimal
 
-TTL_SEGUNDOS = int(os.environ.get('CACHE_TTL_SEGUNDOS', 6 * 3600))
+TTL_SEGUNDOS = int(os.environ.get('CACHE_TTL_SEGUNDOS', 0))  # 0 = sin caducidad por tiempo
 # Archivo compartido por los procesos de gunicorn de la misma máquina: su fecha de
 # modificación es la «versión» de los datos. invalidar() la cambia.
 ARCHIVO_VERSION = os.environ.get('CACHE_ARCHIVO_VERSION', '/tmp/pymemarket-cache-version')
@@ -61,8 +65,9 @@ def invalidar():
 
 
 def _vigente(entrada, version, ttl):
-    return (entrada is not None and entrada['version'] == version
-            and time.time() - entrada['cargado'] < ttl)
+    if entrada is None or entrada['version'] != version or entrada['cargado'] == 0:
+        return False
+    return not ttl or time.time() - entrada['cargado'] < ttl
 
 
 def obtener(clave, cargar, ttl=None):
