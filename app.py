@@ -18,6 +18,7 @@ from slugify import slugify # Necesario para generar slugs amigables
 from contenido_listados import TEXTOS_PROVINCIA, TEXTOS_SECTOR  # Textos propios de los listados SEO
 from contenido_traspasos import GUIA_SEO, GUIA_TITULO, GUIA_TEXTO, TRASPASOS_ACTIVIDAD  # Guía y páginas de traspasos
 from contenido_comprar import COMPRAR_SEO, COMPRAR_TITULO, COMPRAR_TEXTO, COMPRAR_FAQ, AC_COMPRAVENTA  # Landing del comprador
+import cache_bd  # Caché de las lecturas públicas (Neon se duerme si no se consulta)
 import calculadora # Calculadora de valoración por múltiplos (Observatorio AC Partners)
 
 # IMPORTACIONES PARA GOOGLE CLOUD STORAGE
@@ -199,6 +200,63 @@ def get_db_connection():
     except Exception as e:
         print(f"ERROR DB: Error al conectar a la base de datos: {e}")
         raise # Re-lanzar la excepción para que el Flask la maneje
+
+
+# ---------------------------------------------------------------
+# LECTURAS PÚBLICAS CON CACHÉ (anuncios activos, blog, escaparate). Ver cache_bd.py.
+# Una sola conexión carga todo lo que muestran las páginas públicas; las páginas se
+# sirven desde memoria y la base de datos puede dormirse. Tras cualquier cambio hecho
+# desde la web (publicar, editar, panel) la copia se invalida en after_request.
+# ---------------------------------------------------------------
+# Campos que nunca salen en las páginas públicas: no se guardan en la caché ni en el respaldo
+CAMPOS_PRIVADOS_EMPRESA = ('email_contacto', 'telefono', 'token_edicion')
+RESPALDO_GCS = 'respaldo-web/datos-publicos.json'
+
+
+def _cargar_datos_publicos():
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            cur.execute("SELECT * FROM empresas WHERE active = TRUE ORDER BY fecha_publicacion DESC")
+            empresas = [{k: v for k, v in fila.items() if k not in CAMPOS_PRIVADOS_EMPRESA} for fila in cur.fetchall()]
+            # Anuncios retirados: solo id y provincia, para redirigir su antigua ficha sin consultar la BD
+            cur.execute("SELECT id, ubicacion FROM empresas WHERE active = FALSE")
+            retiradas = {str(fila['id']): fila['ubicacion'] for fila in cur.fetchall()}
+            # Publicados y programados: los programados se filtran por hora en cada petición,
+            # así salen a su hora sin tener que volver a consultar la base de datos.
+            cur.execute("SELECT * FROM blog_posts WHERE is_published = TRUE ORDER BY COALESCE(publish_at, created_at) DESC")
+            blog = [dict(fila) for fila in cur.fetchall()]
+            escaparate_id = None
+            cur.execute("SELECT to_regclass('ajustes') IS NOT NULL AS existe")
+            if cur.fetchone()['existe']:
+                cur.execute("SELECT valor FROM ajustes WHERE clave = 'escaparate_id'")
+                fila = cur.fetchone()
+                escaparate_id = int(fila['valor']) if fila and fila['valor'] else None
+        return {'empresas': empresas, 'retiradas': retiradas, 'blog': blog, 'escaparate_id': escaparate_id}
+    finally:
+        conn.close()
+
+
+def datos_publicos():
+    """Datos públicos desde la caché (si la BD no responde, la última copia buena)."""
+    return cache_bd.obtener('publicos', _cargar_datos_publicos)
+
+
+def empresas_activas():
+    """Anuncios activos, del más reciente al más antiguo (copias: se pueden modificar)."""
+    return [dict(e) for e in datos_publicos()['empresas']]
+
+
+def _post_visible(post, ahora=None):
+    publish_at = post.get('publish_at')
+    if not publish_at:
+        return True
+    return publish_at <= (ahora or datetime.now(publish_at.tzinfo))
+
+
+def blog_visibles():
+    """Artículos publicados cuya hora de publicación ya ha llegado (equivale a BLOG_VISIBLE_SQL)."""
+    return [dict(p) for p in datos_publicos()['blog'] if _post_visible(p)]
 
 # Función de utilidad para enviar correos (CORREGIDA PARA USAR LA API DE MAILGUN)
 def send_email(to_email, subject, body):
@@ -516,23 +574,16 @@ def contar_empresas_por(campo):
     """Devuelve [(nombre_canonico, slug, total)] de provincias o actividades con anuncios activos."""
     canonicos = PROVINCIAS_ESPANA if campo == 'ubicacion' else list(ACTIVIDADES_Y_SECTORES.keys())
     por_slug = {slugify(c): c for c in canonicos}
-    conn = None
     try:
-        conn = get_db_connection()
-        with conn.cursor() as cur:
-            cur.execute(f"SELECT {campo}, COUNT(*) FROM empresas WHERE active = TRUE GROUP BY {campo}")
-            totales = {}
-            for valor, total in cur.fetchall():
-                slug = slugify(valor or '')
-                if slug in por_slug:
-                    totales[slug] = totales.get(slug, 0) + total
+        totales = {}
+        for e in datos_publicos()['empresas']:
+            slug = slugify(e.get(campo) or '')
+            if slug in por_slug:
+                totales[slug] = totales.get(slug, 0) + 1
         return sorted(((por_slug[sl], sl, n) for sl, n in totales.items()), key=lambda x: -x[2])
     except Exception as e:
         print(f"ERROR Listado: no se pudieron contar empresas por {campo}: {e}")
         return []
-    finally:
-        if conn:
-            conn.close()
 
 
 # Parámetros del buscador de la portada: con ellos la página es un listado filtrado (noindex)
@@ -588,15 +639,11 @@ def listado_actividad(slug):
 
 def contar_traspasos_por_actividad():
     """Devuelve [(nombre, slug, total)] de las páginas /traspasos/<slug> con anuncios activos."""
-    conn = None
     try:
-        conn = get_db_connection()
-        with conn.cursor() as cur:
-            cur.execute("SELECT sector, COUNT(*) FROM empresas WHERE active = TRUE GROUP BY sector")
-            por_sector = {}
-            for valor, total in cur.fetchall():
-                sl = slugify(valor or '')
-                por_sector[sl] = por_sector.get(sl, 0) + total
+        por_sector = {}
+        for e in datos_publicos()['empresas']:
+            sl = slugify(e.get('sector') or '')
+            por_sector[sl] = por_sector.get(sl, 0) + 1
         resultado = []
         for slug, datos in TRASPASOS_ACTIVIDAD.items():
             total = sum(por_sector.get(slugify(s), 0) for s in datos['sectores'])
@@ -606,29 +653,18 @@ def contar_traspasos_por_actividad():
     except Exception as e:
         print(f"ERROR Listado: no se pudieron contar traspasos por actividad: {e}")
         return []
-    finally:
-        if conn:
-            conn.close()
 
 
 @app.route('/traspaso-de-negocios')
 def guia_traspaso():
     """Guía del traspaso con plantilla propia (no repite la portada): la guía va arriba,
     con accesos a los traspasos por actividad y los últimos anuncios al final."""
-    conn = None
     empresas, total = [], 0
     try:
-        conn = get_db_connection()
-        with conn.cursor(cursor_factory=psycopg2.extras.DictCursor) as cur:
-            cur.execute("SELECT COUNT(*) FROM empresas WHERE active = TRUE")
-            total = cur.fetchone()[0]
-            cur.execute("SELECT * FROM empresas WHERE active = TRUE ORDER BY fecha_publicacion DESC LIMIT 6")
-            empresas = cur.fetchall()
+        activas = empresas_activas()
+        total, empresas = len(activas), activas[:6]
     except Exception as e:
         print(f"ERROR Guía traspaso: no se pudieron leer los anuncios: {e}")
-    finally:
-        if conn:
-            conn.close()
     return render_template('traspaso.html', seo=GUIA_SEO, empresas=empresas, total=total,
                            guia_titulo=GUIA_TITULO, guia_texto=GUIA_TEXTO,
                            enlaces_traspasos=contar_traspasos_por_actividad())
@@ -638,20 +674,12 @@ def guia_traspaso():
 def comprar():
     """Landing del comprador, con plantilla propia (no repite la portada): formulario «qué buscas»
     arriba, últimos anuncios, accesos por provincia y sector, guía de compra y preguntas frecuentes."""
-    conn = None
     empresas, total = [], 0
     try:
-        conn = get_db_connection()
-        with conn.cursor(cursor_factory=psycopg2.extras.DictCursor) as cur:
-            cur.execute("SELECT COUNT(*) FROM empresas WHERE active = TRUE")
-            total = cur.fetchone()[0]
-            cur.execute("SELECT * FROM empresas WHERE active = TRUE ORDER BY fecha_publicacion DESC LIMIT 6")
-            empresas = cur.fetchall()
+        activas = empresas_activas()
+        total, empresas = len(activas), activas[:6]
     except Exception as e:
         print(f"ERROR Comprar: no se pudieron leer los anuncios: {e}")
-    finally:
-        if conn:
-            conn.close()
     provincias = contar_empresas_por('ubicacion')
     sectores = [x for x in contar_empresas_por('actividad') if x[1] not in SECTORES_NOINDEX]
     return render_template('comprar.html', seo=COMPRAR_SEO, empresas=empresas, total=total,
@@ -678,68 +706,47 @@ def listado_traspaso(slug):
     return index(seo=seo, sectores_traspaso=datos['sectores'])
 
 
+def _numero(valor, sin_filtro=None):
+    """Convierte un parámetro del buscador en número; None si está vacío, es el valor «sin filtro» o no es válido."""
+    if not valor or valor == sin_filtro:
+        return None
+    try:
+        return float(valor)
+    except ValueError:
+        return None
+
+
+def filtrar_empresas(empresas, args):
+    """Filtros del buscador de la portada, aplicados en memoria (antes eran un WHERE en SQL).
+    Como en SQL, un anuncio sin el dato (NULL) no pasa un filtro sobre ese dato."""
+    actividad = args.get('actividad')
+    sector = args.get('sector')
+    provincia = args.get('provincia')
+    min_fact = _numero(args.get('min_facturacion_slider'), '0')
+    max_fact = _numero(args.get('max_facturacion_slider'), '10000000')
+    max_precio = _numero(args.get('max_precio'))
+
+    def pasa(e):
+        if actividad and actividad != 'Todas las actividades' and e.get('actividad') != actividad:
+            return False
+        if sector and sector != 'Todos los sectores' and e.get('sector') != sector:
+            return False
+        if provincia and provincia != 'Todas' and e.get('ubicacion') != provincia:
+            return False
+        if min_fact is not None and (e.get('facturacion') is None or e['facturacion'] < min_fact):
+            return False
+        if max_fact is not None and (e.get('facturacion') is None or e['facturacion'] > max_fact):
+            return False
+        if max_precio is not None and (e.get('precio_venta') is None or e['precio_venta'] > max_precio):
+            return False
+        return True
+
+    return [e for e in empresas if pasa(e)]
+
+
 @app.route('/')
 def index(seo=None, slug_provincia=None, slug_actividad=None, sectores_traspaso=None, limite=None):
-    conn = get_db_connection()
-    cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
-
-    actividad_filter = request.args.get('actividad')
-    sector_filter = request.args.get('sector')
-    provincia_filter = request.args.get('provincia')
-    
-    # MODIFICACIÓN: Leer los nuevos valores del deslizador de facturación
-    min_facturacion_filter = request.args.get('min_facturacion_slider')
-    max_facturacion_filter = request.args.get('max_facturacion_slider')
-
-    max_precio_filter = request.args.get('max_precio')
-
-    query = "SELECT * FROM empresas WHERE active = TRUE"
-    params = []
-
-    # FILTROS DE TEXTO
-    if actividad_filter and actividad_filter != 'Todas las actividades':
-        query += " AND actividad = %s"
-        params.append(actividad_filter)
-    if sector_filter and sector_filter != 'Todos los sectores':
-        query += " AND sector = %s"
-        params.append(sector_filter)
-    if provincia_filter and provincia_filter != 'Todas':
-        query += " AND ubicacion = %s"
-        params.append(provincia_filter)
-
-    # FILTROS NUMÉRICOS (MODIFICADOS PARA EL DESLIZADOR DE FACTURACIÓN)
-    if min_facturacion_filter and min_facturacion_filter != '0': # Considerar 0 como el valor mínimo por defecto sin filtro
-        try:
-            min_facturacion_filter = float(min_facturacion_filter)
-            query += " AND facturacion >= %s"
-            params.append(min_facturacion_filter)
-        except ValueError:
-            pass # Ignora si no es un número válido
-            
-    # Asume que el valor de `max_facturacion_filter` puede ser un valor grande (e.g., 1000000)
-    # y que un valor como 'infinito' o 'max' se manejaría en el front-end
-    if max_facturacion_filter and max_facturacion_filter != '10000000': # Ejemplo de valor máximo por defecto sin filtro
-        try:
-            max_facturacion_filter = float(max_facturacion_filter)
-            query += " AND facturacion <= %s"
-            params.append(max_facturacion_filter)
-        except ValueError:
-            pass # Ignora si no es un número válido
-            
-    if max_precio_filter:
-        try:
-            max_precio_filter = float(max_precio_filter)
-            query += " AND precio_venta <= %s"
-            params.append(max_precio_filter)
-        except ValueError:
-            pass # Ignora si no es un número válido
-
-    query += " ORDER BY fecha_publicacion DESC"
-   
-    cur.execute(query, params)
-    empresas = cur.fetchall()
-    cur.close()
-    conn.close()
+    empresas = filtrar_empresas(empresas_activas(), request.args)
 
     # Páginas SEO: filtrar por slug para tolerar mayúsculas/tildes en los datos
     if slug_provincia:
@@ -1024,36 +1031,26 @@ def detalle(empresa_id):
 
 
         # --- Lógica para manejar solicitudes GET (Mostrar detalle del negocio) ---
-        conn = get_db_connection()
-        cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
-
-        # La consulta busca solo empresas activas
-        cur.execute("SELECT * FROM empresas WHERE id = %s AND active = TRUE", (empresa_id,))
-        
-        empresa_row = cur.fetchone() 
-        
-        # Conversión CRÍTICA: DictRow a dict estándar
-        empresa = dict(empresa_row) if empresa_row else None 
+        datos = datos_publicos()
+        activas = [dict(e) for e in datos['empresas']]
+        empresa = next((e for e in activas if e['id'] == empresa_id), None)
 
         if empresa is None:
             # Anuncio vendido o retirado: se redirige al listado de su provincia (o a la portada)
             # para no perder el posicionamiento ni los enlaces que tuviera la ficha.
-            cur.execute("SELECT ubicacion FROM empresas WHERE id = %s", (empresa_id,))
-            retirada = cur.fetchone()
-            if retirada:
-                slug_prov = slugify(retirada['ubicacion'] or '')
+            if str(empresa_id) in datos['retiradas']:
+                slug_prov = slugify(datos['retiradas'][str(empresa_id)] or '')
                 if provincia_por_slug(slug_prov):
                     return redirect(url_for('listado_provincia', slug=slug_prov), code=301)
                 return redirect(url_for('index'), code=301)
             return render_template('404.html'), 404
 
-        # Anuncios relacionados (misma actividad o provincia) para enlazado interno
-        cur.execute("""
-            SELECT id, tipo_negocio, ubicacion, precio_venta, facturacion, actividad, imagen_url FROM empresas
-            WHERE active = TRUE AND id <> %s AND (actividad = %s OR ubicacion = %s)
-            ORDER BY (actividad = %s) DESC, fecha_publicacion DESC LIMIT 3
-        """, (empresa_id, empresa.get('actividad'), empresa.get('ubicacion'), empresa.get('actividad')))
-        relacionados = cur.fetchall()
+        # Anuncios relacionados (misma actividad o provincia) para enlazado interno:
+        # primero los de la misma actividad, y dentro de cada grupo los más recientes.
+        act, prov = empresa.get('actividad'), empresa.get('ubicacion')
+        candidatos = [e for e in activas if e['id'] != empresa_id and
+                      ((act is not None and e.get('actividad') == act) or (prov is not None and e.get('ubicacion') == prov))]
+        relacionados = sorted(candidatos, key=lambda e: e.get('actividad') != act)[:3]
 
         slug_provincia = slugify(empresa.get('ubicacion') or '')
         slug_actividad = slugify(empresa.get('actividad') or '')
@@ -1300,38 +1297,28 @@ def sitemap():
         urls.append({'loc': SITE_URL + url_for('listado_traspaso', slug=slug), 'changefreq': 'weekly', 'priority': '0.8'})
 
     # 3. URLs dinámicas (las de los negocios)
-    conn = None
-    cur = None
     try:
-        conn = get_db_connection()
-        cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
-        # Selecciona solo ID y fecha de modificación (la más reciente) para la sitemap
-        cur.execute("SELECT id, fecha_modificacion FROM empresas WHERE active = TRUE ORDER BY id")
-        empresas = cur.fetchall()
-
-        for empresa in empresas:
-            # Crea la URL al detalle del negocio.
-            # Como aquí usas la ID, es directo:
-            loc = SITE_URL + url_for('detalle', empresa_id=empresa['id'])
-            
-            # Formatea la fecha al estándar W3C para sitemaps
-            lastmod = empresa['fecha_modificacion'].strftime('%Y-%m-%d')
-            
+        for empresa in sorted(empresas_activas(), key=lambda e: e['id']):
             urls.append({
-                'loc': loc,
-                'lastmod': lastmod,
+                'loc': SITE_URL + url_for('detalle', empresa_id=empresa['id']),
+                'lastmod': empresa['fecha_modificacion'].strftime('%Y-%m-%d') if empresa.get('fecha_modificacion') else datetime.now().strftime('%Y-%m-%d'),
                 'changefreq': 'weekly',
                 'priority': '0.9' # Más alta prioridad que el resto de estáticas
             })
 
         # Artículos del blog publicados
-        cur.execute(f"SELECT slug, GREATEST(COALESCE(publish_at, created_at), COALESCE(updated_at, created_at)) AS created_at FROM blog_posts WHERE {BLOG_VISIBLE_SQL} ORDER BY created_at DESC")
-        for post in cur.fetchall():
+        def fecha_post(p):
+            base = p.get('publish_at') or p.get('created_at')
+            actualizado = p.get('updated_at') or p.get('created_at')
+            fechas = [f for f in (base, actualizado) if f]
+            return max(fechas) if fechas else None
+        for post in sorted(blog_visibles(), key=lambda p: fecha_post(p).timestamp() if fecha_post(p) else 0, reverse=True):
             if post['slug'] in REDIRECCIONES_BLOG:
                 continue
+            fecha = fecha_post(post)
             urls.append({
                 'loc': SITE_URL + url_for('blog_post', slug=post['slug']),
-                'lastmod': post['created_at'].strftime('%Y-%m-%d') if post['created_at'] else datetime.now().strftime('%Y-%m-%d'),
+                'lastmod': fecha.strftime('%Y-%m-%d') if fecha else datetime.now().strftime('%Y-%m-%d'),
                 'changefreq': 'monthly',
                 'priority': '0.6'
             })
@@ -1339,11 +1326,6 @@ def sitemap():
     except Exception as e:
         print(f"ERROR Sitemap: Error al generar URLs dinámicas desde la BD: {e}")
         # En caso de error de BD, el sitemap se genera solo con las URLs estáticas.
-    finally:
-        if cur:
-            cur.close()
-        if conn:
-            conn.close()
 
     # Construcción del XML del sitemap
     xml_content = '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -1808,13 +1790,8 @@ def es_admin():
 # 1. RUTA PÚBLICA PARA LA LISTA DEL BLOG (blog_list.html)
 @app.route('/blog')
 def blog_list():
-    conn = get_db_connection()
-    cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
-    cur.execute(f"""SELECT id, title, slug, COALESCE(publish_at, created_at) AS fecha, featured_image_url
-                    FROM blog_posts WHERE {BLOG_VISIBLE_SQL} ORDER BY COALESCE(publish_at, created_at) DESC""")
-    posts = [dict(p, fecha=hora_madrid(p['fecha'])) for p in cur.fetchall() if p['slug'] not in REDIRECCIONES_BLOG]
-    cur.close()
-    conn.close()
+    posts = [dict(p, fecha=hora_madrid(p.get('publish_at') or p.get('created_at')))
+             for p in blog_visibles() if p['slug'] not in REDIRECCIONES_BLOG]
     return render_template('blog_list.html', posts=posts)
 
 
@@ -1828,15 +1805,8 @@ HASHTAGS_FEED_BLOG = "#Traspasos #VenderMiNegocio #CompraventaDeNegocios"
 def blog_feed():
     from xml.sax.saxutils import escape as xml_escape
     from email.utils import format_datetime
-    conn = get_db_connection()
-    cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
-    cur.execute(f"""SELECT title, slug, content, seo_description, featured_image_url,
-                           COALESCE(publish_at, created_at) AS fecha
-                    FROM blog_posts WHERE {BLOG_VISIBLE_SQL}
-                    ORDER BY COALESCE(publish_at, created_at) DESC LIMIT 20""")
-    posts = [p for p in cur.fetchall() if p['slug'] not in REDIRECCIONES_BLOG]
-    cur.close()
-    conn.close()
+    posts = [dict(p, fecha=p.get('publish_at') or p.get('created_at'))
+             for p in blog_visibles()[:20] if p['slug'] not in REDIRECCIONES_BLOG]
 
     def resumen(p):
         texto = (p['seo_description'] or '').strip()
@@ -1883,15 +1853,15 @@ def blog_post(slug):
     if slug in REDIRECCIONES_BLOG:
         return redirect(REDIRECCIONES_BLOG[slug], code=301)
     vista_previa = es_admin()
-    conn = get_db_connection()
-    cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
     if vista_previa:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
         cur.execute("SELECT * FROM blog_posts WHERE slug = %s", (slug,))
+        post = cur.fetchone()
+        cur.close()
+        conn.close()
     else:
-        cur.execute(f"SELECT * FROM blog_posts WHERE slug = %s AND {BLOG_VISIBLE_SQL}", (slug,))
-    post = cur.fetchone()
-    cur.close()
-    conn.close()
+        post = next((p for p in blog_visibles() if p['slug'] == slug), None)
 
     if post is None:
         return render_template('404.html'), 404
@@ -2312,21 +2282,11 @@ def admin_delete_ad(empresa_id):
 def leer_escaparate_id():
     if not DATABASE_URL:
         return None
-    conn = None
     try:
-        conn = get_db_connection()
-        with conn.cursor() as cur:
-            cur.execute("CREATE TABLE IF NOT EXISTS ajustes (clave TEXT PRIMARY KEY, valor TEXT)")
-            cur.execute("SELECT valor FROM ajustes WHERE clave = 'escaparate_id'")
-            fila = cur.fetchone()
-        conn.commit()
-        return int(fila[0]) if fila and fila[0] else None
+        return datos_publicos()['escaparate_id']
     except Exception as e:
         print(f"ERROR Escaparate: no se pudo leer el anuncio destacado: {e}")
         return None
-    finally:
-        if conn:
-            conn.close()
 
 
 @app.route('/admin/escaparate', methods=['POST'])
@@ -2358,6 +2318,46 @@ def admin_escaparate():
             conn.close()
     return redirect(url_for('admin', admin_token=admin_token))
 
+
+
+# --- Caché: invalidar tras cualquier cambio hecho desde la web ---
+# Cualquier POST que acabe bien (publicar, editar, retirar, panel de administración, blog...)
+# marca la caché como caducada, así el cambio se ve en la siguiente visita. Se excluyen los
+# formularios que no cambian lo que muestran las páginas públicas.
+ENDPOINTS_SIN_INVALIDAR = {'calculadora_uso', 'detalle', 'contacto', 'static'}
+
+
+@app.after_request
+def invalidar_cache_tras_cambios(response):
+    if (request.method not in ('GET', 'HEAD', 'OPTIONS') and response.status_code < 400
+            and request.endpoint not in ENDPOINTS_SIN_INVALIDAR):
+        cache_bd.invalidar()
+    return response
+
+
+# --- Respaldo de los datos públicos en Google Cloud Storage ---
+# Si la web arranca cuando la base de datos no responde, muestra la última copia guardada.
+# Solo contiene lo que ya se ve en la web (sin correos, teléfonos ni tokens de edición).
+def _guardar_respaldo_gcs(datos):
+    if not storage_client or not CLOUD_STORAGE_BUCKET:
+        return
+    publicos = dict(datos.get('publicos') or {})
+    if not publicos:
+        return
+    publicos['blog'] = [p for p in publicos.get('blog', []) if _post_visible(p)]  # nada programado antes de hora
+    blob = storage_client.bucket(CLOUD_STORAGE_BUCKET).blob(RESPALDO_GCS)
+    blob.cache_control = 'no-store'
+    blob.upload_from_string(cache_bd.a_json({'publicos': publicos}), content_type='application/json')
+
+
+def _leer_respaldo_gcs():
+    if not storage_client or not CLOUD_STORAGE_BUCKET:
+        return None
+    blob = storage_client.bucket(CLOUD_STORAGE_BUCKET).blob(RESPALDO_GCS)
+    return cache_bd.desde_json(blob.download_as_text())
+
+
+cache_bd.configurar_respaldo(_guardar_respaldo_gcs, _leer_respaldo_gcs)
 
 # Prepara el blog al arrancar (columna de programación e importación de content/blog/)
 preparar_blog()
