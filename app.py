@@ -4,6 +4,7 @@ import os
 import re
 import psycopg2
 import psycopg2.extras
+import psycopg2.sql
 from werkzeug.utils import secure_filename
 from email.message import EmailMessage
 import socket
@@ -2357,6 +2358,50 @@ def admin_escaparate():
         if conn:
             conn.close()
     return redirect(url_for('admin', admin_token=admin_token))
+
+
+# --- COPIA DE SEGURIDAD COMPLETA (solo administrador) ---
+# Descarga todas las tablas del esquema public en un único JSON, con el número de filas de cada
+# una para poder comprobar que la copia está entera. Solo lectura: no modifica nada.
+@app.route('/admin/exportar-bd')
+@admin_required
+def admin_exportar_bd():
+    if not ADMIN_TOKEN:
+        return ('No disponible', 403)
+    from decimal import Decimal as _Dec
+    from datetime import date as _date
+
+    def convertir(o):
+        if isinstance(o, (datetime, _date)):
+            return o.isoformat()
+        if isinstance(o, _Dec):
+            return str(o)
+        if isinstance(o, (bytes, memoryview)):
+            return bytes(o).hex()
+        return str(o)
+
+    conn = get_db_connection()
+    try:
+        conn.set_session(readonly=True)
+        copia = {'generada': datetime.utcnow().isoformat() + 'Z', 'tablas': {}, 'esquema': {}}
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            cur.execute("SELECT table_name FROM information_schema.tables "
+                        "WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY table_name")
+            tablas = [r['table_name'] for r in cur.fetchall()]
+            for t in tablas:
+                cur.execute("SELECT column_name, data_type, is_nullable, column_default FROM information_schema.columns "
+                            "WHERE table_schema = 'public' AND table_name = %s ORDER BY ordinal_position", (t,))
+                copia['esquema'][t] = cur.fetchall()
+                cur.execute(psycopg2.sql.SQL("SELECT * FROM {}").format(psycopg2.sql.Identifier(t)))
+                filas = cur.fetchall()
+                cur.execute(psycopg2.sql.SQL("SELECT COUNT(*) AS n FROM {}").format(psycopg2.sql.Identifier(t)))
+                copia['tablas'][t] = {'filas_en_bd': cur.fetchone()['n'], 'filas': filas}
+    finally:
+        conn.close()
+    nombre = f"pymemarket-bd-{datetime.utcnow():%Y%m%d-%H%M}.json"
+    return Response(json.dumps(copia, default=convertir, ensure_ascii=False),
+                    content_type='application/json; charset=utf-8',
+                    headers={'Content-Disposition': f'attachment; filename="{nombre}"', 'Cache-Control': 'no-store'})
 
 
 # Prepara el blog al arrancar (columna de programación e importación de content/blog/)
