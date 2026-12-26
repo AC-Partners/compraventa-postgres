@@ -90,6 +90,7 @@
                     <h2 class="h5 card-title text-primary fw-bold">Pedir información sobre este negocio</h2>
                     <p class="small text-muted">Te respondemos nosotros; el anunciante no recibe tus datos.</p>
                     <form method="POST" action="{{ url_for('detalle', empresa_id=empresa.id) }}" id="formInfoAnuncio">
+        {{ antispam_campos() }}
                         <div class="mb-3">
                             <label for="nombre_interesado" class="form-label">Nombre</label>
                             <input type="text" class="form-control" id="nombre_interesado" name="nombre" required autocomplete="name">

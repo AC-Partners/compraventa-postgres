@@ -54,6 +54,7 @@
             <h2 id="buscoTitulo" class="h4">Cuéntanos qué buscas</h2>
             <p class="text-muted mb-3">Actividad, zona y presupuesto. Lo buscamos en nuestra base de datos y te escribimos con lo que encaje.</p>
             <form method="POST" action="{{ url_for('contacto', busco='negocio') }}">
+        {{ antispam_campos() }}
                 <div class="row g-3">
                     <div class="col-12">
                         <label for="negocio_buscado" class="form-label">¿Qué empresa o negocio buscas?</label>

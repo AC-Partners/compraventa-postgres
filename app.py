@@ -311,6 +311,7 @@ def send_email(to_email, subject, body):
 # SOLICITUDES DE CONTACTO (valoración, contacto, interés en anuncio)
 # ---------------------------------------------------------------
 from markupsafe import escape
+import antispam
 
 def guardar_solicitud(tipo, nombre, email, telefono=None, mensaje=None, empresa_id=None):
     """Guarda la solicitud en la BD para que ningún lead se pierda aunque falle el email."""
@@ -360,11 +361,30 @@ def cuerpo_email_solicitud(titulo, campos, enlace=None):
     return f"<h2>{escape(titulo)}</h2>{boton}{filas}"
 
 
-def procesar_solicitud(tipo, titulo, nombre, email, telefono=None, mensaje=None, empresa_id=None, destinatario=None, campos_extra=None, enlace=None):
+def filtro_antispam(nombre, email, mensaje=''):
+    """Aplica el filtro antispam (antispam.py) al formulario recibido ANTES de tocar la base de datos.
+    Devuelve (bloquear, posible_spam): si bloquear es True no se guarda ni se envía nada, para que el
+    spam no encienda Neon; posible_spam es la lista de motivos cuando el mensaje es dudoso (llega igual,
+    marcado) o None."""
+    ip = (request.headers.get('X-Forwarded-For') or request.remote_addr or '').split(',')[0].strip()
+    veredicto, motivos = antispam.evaluar(app.secret_key, request.form, nombre, email, mensaje, ip=ip or None)
+    if veredicto != 'ok':
+        print(f"ANTISPAM {veredicto} en {request.path}: {'; '.join(motivos)}")
+    return veredicto == 'spam', (motivos if veredicto == 'dudoso' else None)
+
+
+app.jinja_env.globals['antispam_campos'] = lambda: antispam.campos_html(
+    app.secret_key, request.form if request.method == 'POST' else None)
+
+
+def procesar_solicitud(tipo, titulo, nombre, email, telefono=None, mensaje=None, empresa_id=None, destinatario=None, campos_extra=None, enlace=None, posible_spam=None):
     """Guarda la solicitud y la envía por email. Devuelve True si al menos una de las dos cosas funcionó."""
     guardada = guardar_solicitud(tipo, nombre, email, telefono, mensaje, empresa_id)
     destinatario = destinatario or os.environ.get('EMAIL_DESTINO')
     campos = list(campos_extra or []) + [("Nombre", nombre), ("Email", email), ("Teléfono", telefono)]
+    if posible_spam:
+        titulo = f"[Posible spam] {titulo}"
+        campos.insert(0, ("Posible spam (revísalo antes de responder)", "; ".join(posible_spam)))
     if mensaje:
         campos.append(("Mensaje", mensaje))
     enviada = False
@@ -1031,6 +1051,11 @@ def detalle(empresa_id):
                 flash('Por favor, completa todos los campos obligatorios del formulario de contacto.', 'danger')
                 return redirect(url_for('detalle', empresa_id=empresa_id))
 
+            bloquear, posible_spam = filtro_antispam(nombre_interesado, email_interesado, mensaje_interes)
+            if bloquear:  # spam evidente: ni base de datos ni correo; al robot se le muestra el éxito
+                flash('¡Mensaje enviado! Nuestro equipo revisará tu consulta y se pondrá en contacto contigo.', 'success')
+                return redirect(url_for('detalle', empresa_id=empresa_id))
+
             try:
                 conn = get_db_connection()
             except Exception:
@@ -1067,7 +1092,8 @@ def detalle(empresa_id):
                     ("Anuncio", f"{referencia} {empresa_contacto['nombre']}"),
                     ("Email del anunciante (no se le ha enviado nada)", empresa_contacto['email_contacto']),
                 ],
-                enlace=(url_anuncio, f"Ver anuncio {referencia}")
+                enlace=(url_anuncio, f"Ver anuncio {referencia}"),
+                posible_spam=posible_spam
             )
 
             if ok_envio:
@@ -1521,9 +1547,16 @@ def valorar_empresa():
                            f"EBITDA {importe('calc_ebitda')}; beneficio neto {beneficio}; "
                            f"deuda financiera {importe('calc_deuda')}; caja {importe('calc_caja')}.\n"
                            + calculadora.resumen_texto(res))
+        bloquear, posible_spam = False, None
+        if nombre and telefono and '@' in email:
+            bloquear, posible_spam = filtro_antispam(nombre, email)
         if not nombre or not telefono or '@' not in email:
             flash('Por favor, completa nombre, teléfono y un email válido.', 'danger')
-        elif procesar_solicitud('valoracion', 'Nueva solicitud de valoración de empresa', nombre, email, telefono, mensaje):
+        elif bloquear:  # spam evidente: ni base de datos ni correo
+            flash('¡Gracias! Hemos recibido tu solicitud de valoración. Te contactaremos en breve.', 'success')
+            return redirect(url_for('valorar_empresa'))
+        elif procesar_solicitud('valoracion', 'Nueva solicitud de valoración de empresa', nombre, email, telefono, mensaje,
+                                posible_spam=posible_spam):
             registrar_uso_calculadora('solicitud', sector=res['sector'] if mensaje else None,
                                       ventas=request.form.get('calc_ventas') if mensaje else None)
             flash('¡Gracias! Hemos recibido tu solicitud de valoración. Te contactaremos en breve.', 'success')
@@ -2166,6 +2199,9 @@ def contacto():
                 telefono = telefono[2:]
             if not nombre or '@' not in email or len(telefono) != 9 or not negocio_buscado:
                 flash('Por favor, indica tu nombre, un email válido, un teléfono de 9 cifras y qué tipo de negocio buscas.', 'danger')
+            elif (filtro := filtro_antispam(nombre, email, f"{negocio_buscado}\n{presupuesto}\n{mensaje}"))[0]:
+                flash('¡Gracias! Hemos recibido lo que buscas y te escribiremos con los negocios que encajen.', 'success')
+                return redirect(url_for('contacto', busco='negocio'))
             else:
                 resumen = f"Busca: {negocio_buscado}\nProvincia: {provincia_buscada}"
                 if presupuesto:
@@ -2176,13 +2212,18 @@ def contacto():
                 if presupuesto:
                     campos.append(("Presupuesto", presupuesto))
                 if procesar_solicitud('comprador', 'Nuevo comprador: busca un negocio', nombre, email,
-                                      telefono=telefono, mensaje=resumen, campos_extra=campos):
+                                      telefono=telefono, mensaje=resumen, campos_extra=campos,
+                                      posible_spam=filtro[1]):
                     flash('¡Gracias! Hemos recibido lo que buscas y te escribiremos con los negocios que encajen.', 'success')
                     return redirect(url_for('contacto', busco='negocio'))
                 flash('No hemos podido enviar tu mensaje. Por favor, inténtalo de nuevo más tarde.', 'danger')
         elif not nombre or not mensaje or '@' not in email:
             flash('Por favor, completa nombre, un email válido y el mensaje.', 'danger')
-        elif procesar_solicitud('contacto', 'Nuevo mensaje desde el formulario de contacto', nombre, email, mensaje=mensaje):
+        elif (filtro := filtro_antispam(nombre, email, mensaje))[0]:
+            flash('¡Gracias! Hemos recibido tu mensaje y te responderemos lo antes posible.', 'success')
+            return redirect(url_for('contacto'))
+        elif procesar_solicitud('contacto', 'Nuevo mensaje desde el formulario de contacto', nombre, email, mensaje=mensaje,
+                                posible_spam=filtro[1]):
             flash('¡Gracias! Hemos recibido tu mensaje y te responderemos lo antes posible.', 'success')
             return redirect(url_for('contacto'))
         else:

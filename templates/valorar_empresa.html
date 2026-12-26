@@ -207,6 +207,7 @@
         <a href="https://acpartners.es/service/valoracion-de-empresas/">AC Partners</a>, especialistas en valoración de empresas. Déjanos tus datos y te contactan sin compromiso:
     </p>
     <form method="POST" action="{{ url_for('valorar_empresa') }}" id="leadForm">
+        {{ antispam_campos() }}
         <input type="hidden" name="calc_sector" id="hSector">
         <input type="hidden" name="calc_ventas" id="hVentas">
         <input type="hidden" name="calc_ebitda" id="hEbitda">
