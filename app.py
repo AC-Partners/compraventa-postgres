@@ -781,6 +781,32 @@ def index(seo=None, slug_provincia=None, slug_actividad=None, sectores_traspaso=
                            enlaces_traspasos=contar_traspasos_por_actividad())
 
 
+CAMPOS_ANUNCIO_PENDIENTE = [
+    ('nombre', 'Nombre del negocio'), ('email_contacto', 'Email del anunciante'), ('telefono', 'Teléfono del anunciante'),
+    ('actividad', 'Actividad'), ('sector', 'Sector'), ('pais', 'País'), ('ubicacion', 'Provincia'),
+    ('tipo_negocio', 'Tipo de negocio'), ('descripcion', 'Descripción'), ('facturacion', 'Facturación anual'),
+    ('numero_empleados', 'Empleados'), ('local_propiedad', 'Local en propiedad'),
+    ('resultado_antes_impuestos', 'Resultado antes de impuestos'), ('deuda', 'Deuda'), ('precio_venta', 'Precio de venta'),
+]
+
+
+def enviar_anuncio_pendiente(form, imagen_url, imagen_filename_gcs):
+    """Envía al administrador (EMAIL_DESTINO) un anuncio que no se pudo guardar porque la base de
+    datos no respondía, con todos sus datos para darlo de alta después. Devuelve True si el email salió."""
+    destinatario = os.environ.get('EMAIL_DESTINO')
+    if not destinatario:
+        print("ERROR Publicar: EMAIL_DESTINO no está configurado; el anuncio pendiente no se puede enviar.")
+        return False
+    campos = [(etiqueta, form.get(clave)) for clave, etiqueta in CAMPOS_ANUNCIO_PENDIENTE]
+    campos += [("Imagen subida", imagen_url or 'Sin imagen'), ("Archivo de la imagen en Cloud Storage", imagen_filename_gcs or '-'),
+               ("Recibido", datetime.now().strftime('%d-%m-%Y %H:%M'))]
+    titulo = f"Anuncio pendiente de publicar (la base de datos no respondía): {form.get('nombre') or 'sin nombre'}"
+    cuerpo = cuerpo_email_solicitud(
+        titulo + ". No está publicado ni guardado: hay que darlo de alta cuando la base de datos vuelva a funcionar "
+        "y enviar al anunciante su enlace de edición.", campos)
+    return send_email(destinatario, f"[Pyme Market] {titulo}", cuerpo)
+
+
 # Ruta para publicar una nueva empresa
 @app.route('/publicar', methods=['GET', 'POST'])
 def publicar():
@@ -962,8 +988,19 @@ def publicar():
         except Exception as e:
             if conn: # Asegúrate de que conn no sea None antes de intentar rollback
                 conn.rollback()
-            flash(f'Error al publicar el negocio: {e}', 'danger')
             print(f"ERROR Publicar: Error al publicar el negocio: {e}") # Para depuración en los logs
+            if conn is None:
+                # La base de datos no responde (p. ej. Neon apagado por el límite del plan): el anuncio
+                # no se pierde. Se envía completo por email al administrador para darlo de alta después,
+                # y solo se confirma al anunciante si ese email ha salido de verdad.
+                if enviar_anuncio_pendiente(request.form, imagen_url, imagen_filename_gcs):
+                    flash('¡Hemos recibido tu anuncio! Lo revisaremos y lo publicaremos en breve. '
+                          'Te enviaremos por correo el enlace para editarlo cuando esté publicado.', 'success')
+                    return redirect(url_for('publicar'))
+                flash('Ahora mismo no podemos publicar tu anuncio por un problema técnico. Por favor, '
+                      'inténtalo de nuevo en unos minutos o escríbenos desde la página de contacto.', 'danger')
+            else:
+                flash(f'Error al publicar el negocio: {e}', 'danger')
             return render_template('vender_empresa.html', actividades=actividades_list, provincias=provincias_list, actividades_dict=actividades_dict, form_data=request.form)
 
         finally:
@@ -994,18 +1031,28 @@ def detalle(empresa_id):
                 flash('Por favor, completa todos los campos obligatorios del formulario de contacto.', 'danger')
                 return redirect(url_for('detalle', empresa_id=empresa_id))
 
-            conn = get_db_connection()
-            cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
-            
-            cur.execute("SELECT email_contacto, nombre FROM empresas WHERE id = %s AND active = TRUE", (empresa_id,))
-            empresa_row = cur.fetchone()
+            try:
+                conn = get_db_connection()
+            except Exception:
+                conn = None  # BD sin respuesta: el interés se envía igual por email (sin el correo del anunciante)
+            if conn:
+                cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
+                cur.execute("SELECT email_contacto, nombre FROM empresas WHERE id = %s AND active = TRUE", (empresa_id,))
+                empresa_row = cur.fetchone()
+                empresa_contacto = dict(empresa_row) if empresa_row else None
+            else:
+                try:
+                    en_cache = next((e for e in empresas_activas() if e['id'] == empresa_id), None)
+                    nombre_anuncio = en_cache.get('nombre') if en_cache else None
+                except Exception:
+                    nombre_anuncio = f'(nombre no disponible)'  # ni BD ni copia: el interés no se pierde
+                empresa_contacto = ({'nombre': nombre_anuncio,
+                                     'email_contacto': 'no disponible (la base de datos no respondía): búscalo en el panel'}
+                                    if nombre_anuncio else None)
 
-            if not empresa_row:
+            if not empresa_contacto:
                 flash('Negocio no encontrado o no activo.', 'danger')
                 return redirect(url_for('index'))
-                
-            # Convertir a diccionario estándar para uso seguro
-            empresa_contacto = dict(empresa_row) 
 
             # Pyme Market actúa de intermediario: el interés llega SOLO al administrador
             # (EMAIL_DESTINO), nunca al anunciante. Un único email, con la referencia.
