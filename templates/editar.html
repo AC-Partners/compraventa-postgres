@@ -85,11 +85,14 @@
         <div class="row">
             <div class="col-md-6 mb-3">
                 <label class="form-label">Facturación anual (€):</label>
-                <input type="number" class="form-control" name="facturacion" step="0.01" min="0" value="{{ empresa.facturacion or '' }}" required>
+                <input type="number" class="form-control" name="facturacion" step="0.01" min="0" value="{{ empresa.facturacion or '' }}" data-sin-cero required>
+                <div class="invalid-feedback">Indica el valor real: un 0 no capta el interés del comprador ni refleja la realidad del negocio.</div>
             </div>
             <div class="col-md-6 mb-3">
                 <label class="form-label">Nº empleados:</label>
-                <input type="number" class="form-control" name="numero_empleados" min="0" value="{{ empresa.numero_empleados or '' }}" required>
+                <input type="number" class="form-control" name="numero_empleados" min="1" value="{{ empresa.numero_empleados or '' }}" data-sin-cero required>
+                <div class="form-text">Cuenta también al titular si trabaja en el negocio.</div>
+                <div class="invalid-feedback">Indica el valor real: un 0 no capta el interés del comprador ni refleja la realidad del negocio.</div>
             </div>
         </div>
 
@@ -103,18 +106,20 @@
             </div>
             <div class="col-md-6 mb-3">
                 <label class="form-label">Resultado antes de impuestos (€):</label>
-                <input type="number" class="form-control" name="resultado_antes_impuestos" step="0.01" value="{{ empresa.resultado_antes_impuestos or '' }}" required>
+                <input type="number" class="form-control" name="resultado_antes_impuestos" step="0.01" value="{{ empresa.resultado_antes_impuestos or '' }}" data-sin-cero required>
+                <div class="invalid-feedback">Indica el valor real: un 0 no capta el interés del comprador ni refleja la realidad del negocio.</div>
             </div>
         </div>
 
         <div class="row">
             <div class="col-md-6 mb-3">
                 <label class="form-label">Deuda actual (€):</label>
-                <input type="number" class="form-control" name="deuda" step="0.01" min="0" value="{{ empresa.deuda or '' }}" required>
+                <input type="number" class="form-control" name="deuda" step="0.01" min="0" value="{{ empresa.deuda if empresa.deuda is not none else '' }}" required>
             </div>
             <div class="col-md-6 mb-3">
                 <label class="form-label">Precio de venta (€):</label>
-                <input type="number" class="form-control" name="precio_venta" step="0.01" min="1" value="{{ empresa.precio_venta or '' }}" required>
+                <input type="number" class="form-control" name="precio_venta" step="0.01" min="1" value="{{ empresa.precio_venta or '' }}" data-sin-cero required>
+                <div class="invalid-feedback">Indica el valor real: un 0 no capta el interés del comprador ni refleja la realidad del negocio.</div>
             </div>
         </div>
 
@@ -215,6 +220,24 @@
             });
         }
     });
+</script>
+
+<script>
+    // Ninguna casilla numérica admite 0 salvo la deuda: un 0 no capta al comprador ni refleja la realidad.
+    (function () {
+        const MENSAJE_CERO = "Indica el valor real: un 0 no capta el interés del comprador ni refleja la realidad del negocio.";
+        document.querySelectorAll('input[data-sin-cero]').forEach(function (input) {
+            function comprobar() {
+                const esCero = input.value.trim() !== '' && Number(input.value) === 0;
+                input.setCustomValidity(esCero ? MENSAJE_CERO : '');
+                input.classList.toggle('is-invalid', esCero);
+            }
+            input.addEventListener('input', comprobar);
+            input.addEventListener('change', comprobar);
+            input.addEventListener('invalid', comprobar);
+            comprobar();
+        });
+    })();
 </script>
 
 {% endblock %}
