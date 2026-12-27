@@ -883,6 +883,8 @@ def publicar():
         if facturacion is None or facturacion < 0: errores.append('La facturación anual es obligatoria y debe ser un número no negativo.')
         if numero_empleados is None or numero_empleados < 0: errores.append('El número de empleados es obligatorio y debe ser un número no negativo.')
         if resultado_antes_impuestos is None: errores.append('El resultado antes de impuestos es obligatorio.')
+        errores.extend(errores_valores_cero(facturacion=facturacion, numero_empleados=numero_empleados,
+                                            resultado_antes_impuestos=resultado_antes_impuestos))
         if deuda is None or deuda < 0: errores.append('La deuda actual es obligatoria y debe ser un número no negativo.')
         if precio_venta is None or precio_venta <= 0: errores.append('El precio solicitado es obligatorio y debe ser mayor que 0.')
         if not acepto_condiciones: errores.append('Debes aceptar las condiciones de uso.')
@@ -1191,6 +1193,30 @@ def detalle(empresa_id):
         if conn:
             conn.close()
 
+# Ninguna casilla numérica del anuncio admite 0 salvo la deuda: un 0 no capta el interés
+# del comprador ni refleja la realidad del negocio.
+CAMPOS_SIN_CERO = {
+    'facturacion': 'Facturación anual',
+    'numero_empleados': 'Nº empleados',
+    'resultado_antes_impuestos': 'Resultado antes de impuestos',
+    'precio_venta': 'Precio solicitado',
+}
+
+
+def errores_valores_cero(**valores):
+    """Devuelve un mensaje por cada campo que vale exactamente 0."""
+    errores = []
+    for campo, valor in valores.items():
+        try:
+            es_cero = valor is not None and str(valor).strip() != '' and float(valor) == 0
+        except (TypeError, ValueError):
+            es_cero = False
+        if es_cero:
+            errores.append(f'{CAMPOS_SIN_CERO[campo]}: indica el valor real. Un 0 no capta el interés '
+                           'del comprador ni refleja la realidad del negocio.')
+    return errores
+
+
 # Ruta para editar un negocio (Acceso mediante token)
 @app.route('/editar/<string:edit_token>', methods=['GET', 'POST'])
 def editar(edit_token):
@@ -1273,6 +1299,13 @@ def editar(edit_token):
                     precio_valido = False
                 if not precio_valido:
                     flash('El precio solicitado es obligatorio y debe ser mayor que 0.', 'danger')
+                    return render_template('editar.html', empresa=empresa, actividades=actividades_list, provincias=provincias_list, actividades_dict=actividades_dict)
+
+                errores_cero = errores_valores_cero(facturacion=facturacion, numero_empleados=numero_empleados,
+                                                    resultado_antes_impuestos=resultado_antes_impuestos)
+                if errores_cero:
+                    for error in errores_cero:
+                        flash(error, 'danger')
                     return render_template('editar.html', empresa=empresa, actividades=actividades_list, provincias=provincias_list, actividades_dict=actividades_dict)
 
                 # --- CORRECCIÓN DE IMAGEN ---

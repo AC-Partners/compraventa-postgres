@@ -78,11 +78,14 @@
         <div class="row">
             <div class="col-md-6 mb-3">
                 <label for="facturacion" class="form-label">Facturación anual (€):</label>
-                <input type="number" class="form-control" id="facturacion" name="facturacion" step="0.01" min="0" required>
+                <input type="number" class="form-control" id="facturacion" name="facturacion" step="0.01" min="0" data-sin-cero required>
+                <div class="invalid-feedback">Indica el valor real: un 0 no capta el interés del comprador ni refleja la realidad del negocio.</div>
             </div>
             <div class="col-md-6 mb-3">
                 <label for="numero_empleados" class="form-label">Nº empleados:</label>
-                <input type="number" class="form-control" id="numero_empleados" name="numero_empleados" min="0" required>
+                <input type="number" class="form-control" id="numero_empleados" name="numero_empleados" min="1" data-sin-cero required>
+                <div class="form-text">Cuenta también al titular si trabaja en el negocio.</div>
+                <div class="invalid-feedback">Indica el valor real: un 0 no capta el interés del comprador ni refleja la realidad del negocio.</div>
             </div>
         </div>
 
@@ -96,7 +99,8 @@
             </div>
             <div class="col-md-6 mb-3">
                 <label for="resultado_antes_impuestos" class="form-label">Resultado antes de impuestos (€):</label>
-                <input type="number" class="form-control" id="resultado_antes_impuestos" name="resultado_antes_impuestos" step="0.01" required>
+                <input type="number" class="form-control" id="resultado_antes_impuestos" name="resultado_antes_impuestos" step="0.01" data-sin-cero required>
+                <div class="invalid-feedback">Indica el valor real: un 0 no capta el interés del comprador ni refleja la realidad del negocio.</div>
             </div>
         </div>
 
@@ -107,7 +111,8 @@
             </div>
             <div class="col-md-6 mb-3">
                 <label for="precio_venta" class="form-label">Precio solicitado (€):</label>
-                <input type="number" class="form-control" id="precio_venta" name="precio_venta" step="0.01" min="1" required>
+                <input type="number" class="form-control" id="precio_venta" name="precio_venta" step="0.01" min="1" data-sin-cero required>
+                <div class="invalid-feedback">Indica el valor real: un 0 no capta el interés del comprador ni refleja la realidad del negocio.</div>
             </div>
         </div>
 
@@ -167,6 +172,24 @@
     window.addEventListener('DOMContentLoaded', function () {
         actualizarSectores(actividadSelect.value);
     });
+</script>
+
+<script>
+    // Ninguna casilla numérica admite 0 salvo la deuda: un 0 no capta al comprador ni refleja la realidad.
+    (function () {
+        const MENSAJE_CERO = "Indica el valor real: un 0 no capta el interés del comprador ni refleja la realidad del negocio.";
+        document.querySelectorAll('input[data-sin-cero]').forEach(function (input) {
+            function comprobar() {
+                const esCero = input.value.trim() !== '' && Number(input.value) === 0;
+                input.setCustomValidity(esCero ? MENSAJE_CERO : '');
+                input.classList.toggle('is-invalid', esCero);
+            }
+            input.addEventListener('input', comprobar);
+            input.addEventListener('change', comprobar);
+            input.addEventListener('invalid', comprobar);
+            comprobar();
+        });
+    })();
 </script>
 
 {% endblock %}
