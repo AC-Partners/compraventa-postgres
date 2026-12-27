@@ -6,3 +6,4 @@ google-cloud-storage
 Flask-Moment
 python-slugify
 requests
+fpdf2
