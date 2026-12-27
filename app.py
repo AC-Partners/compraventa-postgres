@@ -2267,12 +2267,6 @@ def contacto():
 def pagina_no_encontrada(e):
     return render_template('404.html'), 404
 
-# Ruta para google Adsense
-@app.route('/ads.txt')
-def ads_txt():
-    # 'app.root_path' indica que busque en la carpeta raíz donde está app.py
-    return send_from_directory(app.root_path, 'ads.txt')
-
 # Ruta para el Aviso Legal
 @app.route('/nota-legal')
 def nota_legal():
