@@ -12,6 +12,7 @@ import json # Importa el módulo json para cargar las actividades y sectores
 import locale # Importa el módulo locale para formato numérico
 import uuid # Para generar nombres de archivo únicos en GCS y tokens
 from datetime import timedelta, datetime # Necesario para generar URLs firmadas temporales y manejar fechas
+from zoneinfo import ZoneInfo
 from decimal import Decimal, InvalidOperation
 from functools import wraps # Necesario para el decorador admin_required
 from slugify import slugify # Necesario para generar slugs amigables
@@ -264,11 +265,17 @@ def blog_visibles():
     return [dict(p) for p in datos_publicos()['blog'] if _post_visible(p)]
 
 # Función de utilidad para enviar correos (CORREGIDA PARA USAR LA API DE MAILGUN)
-def send_email(to_email, subject, body):
+def send_email(to_email, subject, body, bcc=None, adjuntos=None):
     """
     Envía un correo electrónico utilizando la API de Mailgun.
     Requiere las variables de entorno MAILGUN_API_KEY y MAILGUN_DOMAIN.
+    Devuelve True o False. Ver enviar_correo para copia oculta, adjuntos y el identificador del envío.
     """
+    return enviar_correo(to_email, subject, body, bcc=bcc, adjuntos=adjuntos)[0]
+
+
+def enviar_correo(to_email, subject, body, bcc=None, adjuntos=None):
+    """Como send_email, pero devuelve (enviado, id_de_mailgun). adjuntos = [(nombre, bytes, tipo_mime)]."""
     # 1. Configuración de Mailgun
     MAILGUN_API_KEY = os.environ.get('MAILGUN_API_KEY')
     MAILGUN_DOMAIN = os.environ.get('MAILGUN_DOMAIN')
@@ -278,7 +285,7 @@ def send_email(to_email, subject, body):
     # 2. Validación de credenciales
     if not MAILGUN_API_KEY or not MAILGUN_DOMAIN:
         print("ERROR: La configuración de Mailgun no está completa.")
-        return False
+        return False, None
 
     # 3. Datos para la solicitud POST
     request_url = f'https://api.eu.mailgun.net/v3/{MAILGUN_DOMAIN}/messages'
@@ -290,26 +297,34 @@ def send_email(to_email, subject, body):
         "subject": subject,
         "html": body 
     }
+    if bcc:
+        data["bcc"] = bcc
+    files = [("attachment", (nombre, contenido, tipo)) for nombre, contenido, tipo in (adjuntos or [])]
 
     try:
         # 4. Realizar la llamada a la API (utiliza HTTPS, puerto 443, que Render permite)
         response = requests.post(
             request_url,
             auth=("api", MAILGUN_API_KEY),
-            data=data
+            data=data,
+            files=files or None
         )
 
         # 5. Comprobar la respuesta (200 OK es éxito)
         if response.status_code == 200:
             print(f"Correo enviado exitosamente a {to_email} vía Mailgun.")
-            return True
+            try:
+                id_envio = response.json().get('id')
+            except ValueError:
+                id_envio = None
+            return True, id_envio
         else:
             print(f"Error al enviar correo vía Mailgun. Código: {response.status_code}. Respuesta: {response.text}")
-            return False
+            return False, None
 
     except requests.exceptions.RequestException as e:
         print(f"ERROR Email: Error de conexión al API de Mailgun: {e}")
-        return False
+        return False, None
 
 
 # ---------------------------------------------------------------
@@ -805,6 +820,191 @@ def index(seo=None, slug_provincia=None, slug_actividad=None, sectores_traspaso=
                            enlaces_actividades=contar_empresas_por('actividad'),
                            enlaces_traspasos=contar_traspasos_por_actividad())
 
+# ---------------------------------------------------------------
+# ACEPTACIÓN DE LAS CONDICIONES AL PUBLICAR
+# Cada anuncio nuevo guarda qué texto de las condiciones aceptó el anunciante, cuándo y desde dónde.
+# Es la prueba del contrato (comisión incluida). Los anuncios anteriores no se tocan.
+# ---------------------------------------------------------------
+import hashlib
+from html.parser import HTMLParser
+
+# Texto que se muestra junto a la casilla de /publicar (se guarda tal cual en cada aceptación).
+TEXTO_CASILLA_CONDICIONES = ('Acepto las Condiciones de uso y contratación. Publicar es gratis. Solo si vendes a un '
+                             'comprador que te presentemos se aplica una comisión del 3 % del precio final de venta, '
+                             'con un mínimo de 3.000 € (más IVA).')
+# Buzón que recibe en copia oculta cada correo de confirmación (Brian lo archiva con una regla por el asunto).
+BUZON_COPIA_ACEPTACIONES = os.environ.get('BUZON_COPIA_ACEPTACIONES', 'info@pymemarket.es')
+ASUNTO_CONFIRMACION = 'Tu anuncio en Pymemarket está publicado: {nombre}'
+
+
+class _CondicionesATexto(HTMLParser):
+    """Convierte el HTML de las condiciones en bloques (tipo, texto). Omite el índice (<nav>)."""
+    BLOQUES = {'h1', 'h2', 'h3', 'h4', 'h5', 'p', 'li'}
+
+    def __init__(self):
+        super().__init__()
+        self.bloques, self._actual, self._tipo, self._en_nav = [], [], None, 0
+
+    def _cerrar(self):
+        texto = ' '.join(''.join(self._actual).split())
+        if texto and self._tipo:
+            self.bloques.append((self._tipo, texto))
+        self._actual, self._tipo = [], None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'nav':
+            self._en_nav += 1
+        elif tag in self.BLOQUES and not self._en_nav:
+            self._cerrar()
+            self._tipo = tag
+
+    def handle_endtag(self, tag):
+        if tag == 'nav':
+            self._en_nav = max(0, self._en_nav - 1)
+        elif tag in self.BLOQUES and not self._en_nav:
+            self._cerrar()
+
+    def handle_data(self, data):
+        if not self._en_nav and self._tipo:
+            self._actual.append(data)
+
+
+def condiciones_bloques():
+    """Las condiciones vigentes (templates/_condiciones.html) como lista de (tipo, texto)."""
+    parser = _CondicionesATexto()
+    parser.feed(render_template('_condiciones.html'))
+    parser.close()
+    return parser.bloques
+
+
+def condiciones_texto():
+    """Texto plano de las condiciones vigentes y su huella SHA-256."""
+    lineas = []
+    for tipo, texto in condiciones_bloques():
+        if tipo.startswith('h'):
+            lineas += ['', texto.upper() if tipo in ('h1', 'h2') else texto]
+        else:
+            lineas.append(('- ' if tipo == 'li' else '') + texto)
+    texto = '\n'.join(lineas).strip() + '\n'
+    return texto, hashlib.sha256(texto.encode('utf-8')).hexdigest()
+
+
+def _latin1(texto):
+    """Las fuentes estándar del PDF solo cubren latin-1: se sustituyen los pocos signos que faltan."""
+    for a, b in (('“', '"'), ('”', '"'), ('‘', "'"), ('’', "'"), ('–', '-'), ('—', '-'), ('…', '...'), ('€', 'EUR')):
+        texto = texto.replace(a, b)
+    return texto.encode('latin-1', 'replace').decode('latin-1')
+
+
+def condiciones_pdf_bytes():
+    """PDF ligero (solo texto) con las condiciones vigentes."""
+    from fpdf import FPDF
+    pdf = FPDF(format='A4')
+    pdf.set_margins(20, 18, 20)
+    pdf.set_auto_page_break(True, margin=18)
+    pdf.set_title('Condiciones de uso y contratación de Pymemarket')
+    pdf.set_author('AC Partners Corporate, S.L.')
+    pdf.add_page()
+    tamanos = {'h1': 15, 'h2': 12.5, 'h3': 11, 'h4': 10.5, 'h5': 10}
+    for tipo, texto in condiciones_bloques():
+        texto = _latin1(texto)
+        if tipo in tamanos:
+            pdf.ln(3)
+            pdf.set_font('Helvetica', 'B', tamanos[tipo])
+            pdf.multi_cell(0, 6, texto, new_x='LMARGIN', new_y='NEXT')
+            pdf.ln(1)
+        else:
+            pdf.set_font('Helvetica', '', 9.5)
+            pdf.multi_cell(0, 4.8, ('- ' if tipo == 'li' else '') + texto, new_x='LMARGIN', new_y='NEXT')
+            pdf.ln(1.2)
+    return bytes(pdf.output())
+
+
+def datos_aceptacion():
+    """Datos de la aceptación que se está produciendo en esta petición."""
+    texto, huella = condiciones_texto()
+    ip = (request.headers.get('X-Forwarded-For') or request.remote_addr or '').split(',')[0].strip()
+    return {
+        'fecha': datetime.now(ZoneInfo('Europe/Madrid')),
+        'ip': ip or None,
+        'navegador': (request.headers.get('User-Agent') or '')[:500] or None,
+        'texto_casilla': TEXTO_CASILLA_CONDICIONES,
+        'condiciones_texto': texto,
+        'condiciones_hash': huella,
+    }
+
+
+def asegurar_tablas_aceptaciones(cur):
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS condiciones_textos (
+            hash TEXT PRIMARY KEY,
+            texto TEXT NOT NULL,
+            primera_aceptacion TIMESTAMPTZ DEFAULT NOW()
+        )""")
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS aceptaciones (
+            id SERIAL PRIMARY KEY,
+            empresa_id INTEGER NOT NULL,
+            email TEXT,
+            fecha TIMESTAMPTZ NOT NULL,
+            ip TEXT,
+            navegador TEXT,
+            texto_casilla TEXT NOT NULL,
+            condiciones_hash TEXT NOT NULL REFERENCES condiciones_textos(hash),
+            correo_enviado_en TIMESTAMPTZ,
+            correo_id TEXT
+        )""")
+    cur.execute("CREATE INDEX IF NOT EXISTS aceptaciones_empresa_idx ON aceptaciones (empresa_id)")
+
+
+def registrar_aceptacion(cur, empresa_id, email, acept):
+    """Guarda la aceptación en la misma transacción que el anuncio. Devuelve el id del registro."""
+    asegurar_tablas_aceptaciones(cur)
+    cur.execute("INSERT INTO condiciones_textos (hash, texto) VALUES (%s, %s) ON CONFLICT (hash) DO NOTHING",
+                (acept['condiciones_hash'], acept['condiciones_texto']))
+    cur.execute("""INSERT INTO aceptaciones (empresa_id, email, fecha, ip, navegador, texto_casilla, condiciones_hash)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id""",
+                (empresa_id, email, acept['fecha'], acept['ip'], acept['navegador'],
+                 acept['texto_casilla'], acept['condiciones_hash']))
+    return cur.fetchone()[0]
+
+
+def cuerpo_confirmacion_publicacion(nombre, enlace_anuncio, enlace_edicion, acept):
+    """Correo de confirmación al anunciante: anuncio publicado y condiciones aceptadas (art. 28 LSSI)."""
+    e = lambda v: escape(str(v))
+    fecha = acept['fecha']
+    enlace_condiciones = url_for('nota_legal', _external=True)
+    return f"""<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#222;max-width:640px">
+<p>Hola:</p>
+<p>Tu anuncio «{e(nombre)}» ya está publicado en Pymemarket: <a href="{e(enlace_anuncio)}">{e(enlace_anuncio)}</a></p>
+<p><strong>Para editarlo o retirarlo</strong> usa este enlace. Guárdalo, porque es la única forma de acceder:<br>
+<a href="{e(enlace_edicion)}">{e(enlace_edicion)}</a></p>
+<p><strong>Confirmación de tu contratación</strong><br>
+El {fecha.strftime('%d/%m/%Y')} a las {fecha.strftime('%H:%M')} aceptaste las Condiciones de uso y contratación de Pymemarket,
+que te vinculan con AC Partners Corporate, S.L., titular de la plataforma. Puedes consultarlas aquí:
+<a href="{e(enlace_condiciones)}">{e(enlace_condiciones)}</a>. Te adjuntamos también una copia en PDF.</p>
+<p>En resumen:</p>
+<ul>
+<li>Publicar el anuncio es gratis.</li>
+<li>Si vendes tu negocio a un comprador que te presentemos, pagarás una comisión del 3 % del precio final de venta,
+con un mínimo de 3.000 € (más IVA). Esto vale también si la venta se cierra en los 12 meses siguientes a la presentación,
+aunque hayas retirado el anuncio, o si vendes a una persona o empresa vinculada a ese comprador. En esos casos,
+avísanos de la firma y del precio en los 5 días siguientes.</li>
+<li>Cuando tengamos un comprador interesado, te lo presentaremos por correo electrónico.</li>
+<li>Si vendes a alguien que no te hemos presentado, no pagas nada.</li>
+</ul>
+<p>Si no has publicado tú este anuncio, responde a este correo.</p>
+<p>Gracias por confiar en Pymemarket.<br>AC Partners Corporate, S.L., titular de Pymemarket.</p>
+</div>"""
+
+
+def campos_aceptacion(acept):
+    """Datos de la aceptación para los correos al administrador."""
+    return [("Aceptación de condiciones", acept['fecha'].strftime('%d-%m-%Y %H:%M:%S %Z')),
+            ("IP", acept['ip'] or '-'), ("Navegador", acept['navegador'] or '-'),
+            ("Texto de la casilla", acept['texto_casilla']),
+            ("Huella (SHA-256) de las condiciones aceptadas", acept['condiciones_hash'])]
+
 
 CAMPOS_ANUNCIO_PENDIENTE = [
     ('nombre', 'Nombre del negocio'), ('email_contacto', 'Email del anunciante'), ('telefono', 'Teléfono del anunciante'),
@@ -815,7 +1015,7 @@ CAMPOS_ANUNCIO_PENDIENTE = [
 ]
 
 
-def enviar_anuncio_pendiente(form, imagen_url, imagen_filename_gcs):
+def enviar_anuncio_pendiente(form, imagen_url, imagen_filename_gcs, acept=None):
     """Envía al administrador (EMAIL_DESTINO) un anuncio que no se pudo guardar porque la base de
     datos no respondía, con todos sus datos para darlo de alta después. Devuelve True si el email salió."""
     destinatario = os.environ.get('EMAIL_DESTINO')
@@ -825,6 +1025,8 @@ def enviar_anuncio_pendiente(form, imagen_url, imagen_filename_gcs):
     campos = [(etiqueta, form.get(clave)) for clave, etiqueta in CAMPOS_ANUNCIO_PENDIENTE]
     campos += [("Imagen subida", imagen_url or 'Sin imagen'), ("Archivo de la imagen en Cloud Storage", imagen_filename_gcs or '-'),
                ("Recibido", datetime.now().strftime('%d-%m-%Y %H:%M'))]
+    if acept:  # al darlo de alta hay que guardar también esta aceptación (texto en condiciones_textos)
+        campos += campos_aceptacion(acept)
     titulo = f"Anuncio pendiente de publicar (la base de datos no respondía): {form.get('nombre') or 'sin nombre'}"
     cuerpo = cuerpo_email_solicitud(
         titulo + ". No está publicado ni guardado: hay que darlo de alta cuando la base de datos vuelva a funcionar "
@@ -913,6 +1115,9 @@ def publicar():
                                    actividades_dict=actividades_dict,
                                    form_data=request.form)
 
+        # Datos de la aceptación de las condiciones (texto exacto, fecha, IP y navegador): son la prueba del contrato.
+        acept = datos_aceptacion()
+
         conn = None # Inicializa conn a None
         try:
             imagen_url = None
@@ -960,23 +1165,36 @@ def publicar():
                 token_edicion, active_status 
             ))
             empresa_id = cur.fetchone()[0]
+            # Misma transacción: no puede quedar un anuncio publicado sin su aceptación registrada.
+            aceptacion_id = registrar_aceptacion(cur, empresa_id, email_contacto, acept)
             conn.commit()
             avisar_indexnow(f'/negocio/{empresa_id}', '/')
             
 
             # --- LÓGICA EXISTENTE: ENVIAR EMAIL AL ANUNCIANTE CON EL ENLACE DE EDICIÓN ---
             edit_link = url_for("editar", edit_token=token_edicion, _external=True)
-            email_subject_advertiser = f"Confirmación de publicación de tu anuncio en Pyme Market: {nombre}"
-            email_body_advertiser = (
-                f"Hola,\n\n"
-                f"Tu anuncio para el negocio '{nombre}' ha sido publicado con éxito en Pyme Market.\n\n"
-                f"Puedes editar o eliminar tu anuncio en cualquier momento usando el siguiente enlace:\n"
-                f"{edit_link}\n\n"
-                f"Por favor, guarda este enlace en un lugar seguro, ya que es la única forma de acceder a la edición de tu anuncio.\n\n"
-                f"Gracias por usar Pyme Market."
-            )
+            # Correo de confirmación (art. 28 LSSI): anuncio publicado, condiciones aceptadas y copia en PDF.
+            # Va con copia oculta al buzón de Pymemarket, que lo archiva por el comienzo fijo del asunto.
+            email_subject_advertiser = ASUNTO_CONFIRMACION.format(nombre=nombre)
+            email_body_advertiser = cuerpo_confirmacion_publicacion(
+                nombre, url_for('detalle', empresa_id=empresa_id, _external=True), edit_link, acept)
+            try:
+                adjuntos = [('Condiciones-Pymemarket.pdf', condiciones_pdf_bytes(), 'application/pdf')]
+            except Exception as e:  # sin PDF el correo sale igual, con el enlace a las condiciones
+                print(f"ERROR Publicar: no se pudo generar el PDF de las condiciones: {e}")
+                adjuntos = None
+            confirmacion_enviada, id_envio = enviar_correo(email_contacto, email_subject_advertiser, email_body_advertiser,
+                                                           bcc=BUZON_COPIA_ACEPTACIONES, adjuntos=adjuntos)
+            if confirmacion_enviada:
+                try:
+                    cur.execute("UPDATE aceptaciones SET correo_enviado_en = NOW(), correo_id = %s WHERE id = %s",
+                                (id_envio, aceptacion_id))
+                    conn.commit()
+                except Exception as e:
+                    conn.rollback()
+                    print(f"WARNING Publicar: no se pudo anotar el envío de la confirmación (aceptación {aceptacion_id}): {e}")
 
-            if send_email(email_contacto, email_subject_advertiser, email_body_advertiser):
+            if confirmacion_enviada:
                 flash('¡Tu negocio ha sido publicado con éxito y te hemos enviado el enlace de edición a tu correo!', 'success')
             else:
                 flash('¡Tu negocio ha sido publicado con éxito! Sin embargo, no pudimos enviarte el enlace de edición por correo. Por favor, copia este enlace y guárdalo: ' + edit_link, 'warning')
@@ -1001,6 +1219,9 @@ def publicar():
                     f"Precio de Venta: {precio_venta_formateado}\n"
                     f"Link Directo al Anuncio: {url_for('detalle', empresa_id=empresa_id, _external=True)}\n"
                     f"Link de Edición (para el anunciante): {edit_link}\n"
+                    f"Correo de confirmación al anunciante: "
+                    f"{'enviado' if confirmacion_enviada else 'NO ENVIADO. Reenvíaselo en 24 horas (art. 28 LSSI)'}\n"
+                    f"Aceptación de condiciones registrada: n.º {aceptacion_id}, {acept['fecha'].strftime('%d-%m-%Y %H:%M')}, IP {acept['ip'] or '-'}\n"
                     f"----------------------------------------------------\n\n"
                     f"Puedes revisar y gestionar todos los anuncios en el panel de administración:\n"
                     f"{url_for('admin', admin_token=ADMIN_TOKEN, _external=True) if ADMIN_TOKEN else 'Panel de administración'}\n"
@@ -1020,7 +1241,7 @@ def publicar():
                 # La base de datos no responde (p. ej. Neon apagado por el límite del plan): el anuncio
                 # no se pierde. Se envía completo por email al administrador para darlo de alta después,
                 # y solo se confirma al anunciante si ese email ha salido de verdad.
-                if enviar_anuncio_pendiente(request.form, imagen_url, imagen_filename_gcs):
+                if enviar_anuncio_pendiente(request.form, imagen_url, imagen_filename_gcs, acept):
                     flash('¡Hemos recibido tu anuncio! Lo revisaremos y lo publicaremos en breve. '
                           'Te enviaremos por correo el enlace para editarlo cuando esté publicado.', 'success')
                     return redirect(url_for('publicar'))
@@ -2272,13 +2493,14 @@ def contacto():
 def pagina_no_encontrada(e):
     return render_template('404.html'), 404
 
-# Ruta para google Adsense
-@app.route('/ads.txt')
-def ads_txt():
-    # 'app.root_path' indica que busque en la carpeta raíz donde está app.py
-    return send_from_directory(app.root_path, 'ads.txt')
-
 # Ruta para el Aviso Legal
+@app.route('/nota-legal/condiciones.pdf')
+def condiciones_pdf():
+    """Condiciones vigentes en PDF, para guardarlas o imprimirlas antes de contratar (art. 27.4 LSSI)."""
+    return Response(condiciones_pdf_bytes(), mimetype='application/pdf',
+                    headers={'Content-Disposition': 'attachment; filename="Condiciones-Pymemarket.pdf"'})
+
+
 @app.route('/nota-legal')
 def nota_legal():
     """Ruta para el Aviso Legal y Condiciones de Uso."""
