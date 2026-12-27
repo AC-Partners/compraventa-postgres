@@ -32,6 +32,8 @@ app.secret_key = os.environ.get('FLASK_SECRET_KEY', 'default-secret-key')
 
 # URL pública del sitio (para canonical, Open Graph, sitemap y datos estructurados)
 SITE_URL = os.environ.get('SITE_URL', 'https://www.pymemarket.es').rstrip('/')
+# Microsoft Clarity: identificador del proyecto. Vacío = Clarity desactivado.
+CLARITY_ID = os.environ.get('CLARITY_ID', '').strip()
 
 # --- PROCESADOR DE CONTEXTO GLOBAL DE JINJA2 ---
 # Esta función inyectará 'current_year' en todas las plantillas automáticamente.
@@ -39,7 +41,10 @@ SITE_URL = os.environ.get('SITE_URL', 'https://www.pymemarket.es').rstrip('/')
 def inject_global_variables():
     """Inyecta variables globales como el año actual en todas las plantillas."""
     canonical_url = SITE_URL + request.path
-    return dict(current_year=datetime.now().year, canonical_url=canonical_url, site_url=SITE_URL)
+    # Clarity no se carga en el panel de administración
+    clarity_id = '' if request.path.startswith('/admin') else CLARITY_ID
+    return dict(current_year=datetime.now().year, canonical_url=canonical_url, site_url=SITE_URL,
+                clarity_id=clarity_id)
 
 # ---------------------------------------------------------------
 # INICIO DE LA SECCIÓN DE CONFIGURACIÓN DE GOOGLE CLOUD STORAGE
