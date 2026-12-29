@@ -1942,10 +1942,28 @@ METAS_BLOG = {
 }
 
 
+# Revisión semanal de posiciones (29 dic 2026): /blog/traspaso-de-local-comercial estaba en la posición 16,6
+# con 171 impresiones y 0 clics (Search Console, 15-28 dic). «traspaso local»: 480 búsquedas/mes (Planificador, 4 dic).
+METAS_BLOG_29DIC = {
+    'traspaso-de-local-comercial': {
+        'seo_title': 'Traspaso de local: qué es, qué se paga y cómo hacerlo | Pymemarket',
+        'seo_description': 'Qué es un traspaso de local, cuánto se paga, si necesitas el permiso del propietario y qué revisar en el alquiler. Con un ejemplo de costes.',
+    },
+}
+
+# Cada tanda de títulos SEO se aplica una sola vez, con su nombre en blog_migraciones.
+TANDAS_METAS_BLOG = [('metas-2026-12-20', METAS_BLOG), ('metas-2026-12-29', METAS_BLOG_29DIC)]
+
+
 def actualizar_metas_blog(cur):
-    """Aplica METAS_BLOG una sola vez, guardando antes una copia completa de cada artículo."""
+    for nombre, metas in TANDAS_METAS_BLOG:
+        _aplicar_metas_blog(cur, nombre, metas)
+
+
+def _aplicar_metas_blog(cur, nombre, metas):
+    """Aplica una tanda de títulos SEO una sola vez, guardando antes una copia completa de cada artículo."""
     cur.execute("CREATE TABLE IF NOT EXISTS blog_migraciones (nombre TEXT PRIMARY KEY, fecha TIMESTAMPTZ DEFAULT NOW())")
-    cur.execute("SELECT 1 FROM blog_migraciones WHERE nombre = 'metas-2026-12-20'")
+    cur.execute("SELECT 1 FROM blog_migraciones WHERE nombre = %s", (nombre,))
     if cur.fetchone():
         return
     cur.execute("CREATE TABLE IF NOT EXISTS blog_posts_copia AS SELECT * FROM blog_posts WHERE FALSE")
@@ -1953,16 +1971,16 @@ def actualizar_metas_blog(cur):
     cur.execute("ALTER TABLE blog_posts_copia ADD COLUMN IF NOT EXISTS motivo TEXT")
     cur.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'blog_posts' ORDER BY ordinal_position")
     columnas = ', '.join(c[0] for c in cur.fetchall())
-    for slug, nuevo in METAS_BLOG.items():
+    for slug, nuevo in metas.items():
         cur.execute("SELECT id FROM blog_posts WHERE slug = %s", (slug,))
         fila = cur.fetchone()
         if not fila:
             continue
-        cur.execute(f"INSERT INTO blog_posts_copia ({columnas}, motivo) SELECT {columnas}, 'metas-2026-12-20' FROM blog_posts WHERE id = %s", (fila[0],))
+        cur.execute(f"INSERT INTO blog_posts_copia ({columnas}, motivo) SELECT {columnas}, %s FROM blog_posts WHERE id = %s", (nombre, fila[0]))
         cur.execute("UPDATE blog_posts SET seo_title = %s, seo_description = %s, updated_at = NOW() WHERE id = %s",
                     (nuevo['seo_title'], nuevo['seo_description'], fila[0]))
         print(f"INFO Blog: título SEO actualizado en {slug} (copia en blog_posts_copia).")
-    cur.execute("INSERT INTO blog_migraciones (nombre) VALUES ('metas-2026-12-20')")
+    cur.execute("INSERT INTO blog_migraciones (nombre) VALUES (%s)", (nombre,))
 
 
 def retitular_blog_antiguo(cur):
